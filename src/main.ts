@@ -103,7 +103,9 @@ namespace ChapterVault {
     }
     const card = target.closest<HTMLElement>('[data-chapter-id]');
     if (card) {
-        jumpToChapter(card.dataset.chapterId ?? '', true);
+        const chapterId = card.dataset.chapterId ?? '';
+        jumpToChapter(chapterId, state.mode === 'review');
+        if (state.mode === 'edit') startEditingChapter(chapterId);
     }
     });
 
@@ -127,36 +129,37 @@ namespace ChapterVault {
 
     els.chapterForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const ts = parseTimestamp(els.inputTimestamp.value);
-    const title = els.inputTitle.value.trim();
     const comment = els.inputComment.value.trim();
-    const tags = extractTags(comment, els.inputTags.value);
     const editId = els.editChapterId.value;
-
-    if (!title) return;
+    let updatedChapterId: string | null = null;
 
     if (editId) {
-        const idx = state.chapters.findIndex((c) => c.id === editId);
-        if (idx !== -1) {
-        state.chapters[idx] = { ...state.chapters[idx], timestamp: ts, title, comment, tags };
-        state.activeChapterId = editId;
-        showToast('Chapter updated');
+        if (!updateChapterComment(editId, comment, els.inputTags.value)) {
+        showToast('The chapter no longer exists');
+        return;
         }
+        state.activeChapterId = editId;
+        updatedChapterId = editId;
+        showToast('Chapter comments saved');
     } else {
+        const ts = parseTimestamp(els.inputTimestamp.value);
+        const title = els.inputTitle.value.trim();
+        if (!title) return;
         const newCh = {
         id: `ch-${Date.now()}`,
         timestamp: ts,
         title,
         comment,
-        tags,
+        tags: extractTags(comment, els.inputTags.value),
         };
         state.chapters.push(newCh);
         state.activeChapterId = newCh.id;
         showToast('Chapter added');
     }
-    resetForm();
+    if (!updatedChapterId) resetForm();
     saveToStorage();
     renderAll();
+    if (updatedChapterId) startEditingChapter(updatedChapterId);
     });
 
     // Playback controls
@@ -169,9 +172,11 @@ namespace ChapterVault {
     // Track video playback to highlight active chapter
     els.videoPlayer.addEventListener('timeupdate', () => {
     const t = els.videoPlayer.currentTime || 0;
-    els.currentTimeBadge.textContent = formatTime(t);
 
-    if (state.chapters.length === 0) return;
+    if (state.chapters.length === 0) {
+        els.currentTimeBadge.textContent = 'No chapter';
+        return;
+    }
     let current = null;
     for (let i = 0; i < state.chapters.length; i++) {
         if (t >= state.chapters[i].timestamp) {
@@ -180,6 +185,9 @@ namespace ChapterVault {
         break;
         }
     }
+    els.currentTimeBadge.textContent = current
+        ? `Chapter ${state.chapters.findIndex((chapter) => chapter.id === current?.id) + 1}`
+        : 'Before chapters';
     if (current && current.id !== state.activeChapterId) {
         state.activeChapterId = current.id;
         renderChapters();

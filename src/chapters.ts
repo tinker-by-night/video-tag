@@ -163,11 +163,9 @@ namespace ChapterVault {
             <article data-chapter-id="${ch.id}" class="chapter-card cursor-pointer rounded-xl p-3 border border-studio-800 bg-studio-900/90 hover:border-studio-600 transition-all ${isActive ? 'chapter-active' : ''}">
             <div class="flex items-start justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
-                <span class="font-mono text-[10px] font-semibold text-indigo-300 bg-indigo-500/15 border border-indigo-500/30 px-1.5 py-0.5 rounded shrink-0">
-                    ${formatTime(ch.timestamp)}
-                </span>
-                <span class="text-[10px] font-mono text-slate-500 shrink-0">#${ch.index}</span>
+                <span class="text-[10px] font-mono text-indigo-300 shrink-0">#${ch.index}</span>
                 <h4 class="text-xs font-semibold text-slate-100 truncate">${escapeHtml(ch.title)}</h4>
+                <span class="text-[10px] font-mono text-slate-500 shrink-0">${formatTime(ch.timestamp)}</span>
                 </div>
                 ${editControls}
             </div>
@@ -210,6 +208,9 @@ namespace ChapterVault {
     renderChapters();
     const active = state.chapters.find((c) => c.id === state.activeChapterId);
     updateActiveChapterSpotlight(active ?? null);
+    els.currentTimeBadge.textContent = active
+        ? `Chapter ${state.chapters.findIndex((c) => c.id === active.id) + 1}`
+        : 'No chapter';
     }
 
     // Actions
@@ -236,11 +237,10 @@ namespace ChapterVault {
     const ch = state.chapters.find((c) => c.id === chapterId);
     if (!ch) return;
     state.activeChapterId = ch.id;
+    els.currentTimeBadge.textContent = `Chapter ${state.chapters.findIndex((chapter) => chapter.id === ch.id) + 1}`;
     if (!els.videoPlayer.classList.contains('hidden')) {
         els.videoPlayer.currentTime = ch.timestamp;
         if (autoPlay) els.videoPlayer.play().catch(() => {});
-    } else {
-        els.currentTimeBadge.textContent = formatTime(ch.timestamp);
     }
     renderChapters();
     updateActiveChapterSpotlight(ch);
@@ -260,6 +260,11 @@ namespace ChapterVault {
     const isEdit = mode === 'edit';
     els.authorFormContainer.classList.toggle('hidden', !isEdit);
     els.btnAddAtCurrentTime.classList.toggle('hidden', !isEdit);
+    if (isEdit) {
+        const active = state.chapters.find((chapter) => chapter.id === state.activeChapterId);
+        if (active) populateChapterEditor(active);
+        else resetForm();
+    }
 
     els.btnModeEdit.className = isEdit
         ? 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 bg-emerald-600 text-white shadow-sm'
@@ -272,27 +277,49 @@ namespace ChapterVault {
     renderChapters();
     }
 
+    function populateChapterEditor(chapter: Chapter): void {
+    const index = state.chapters.findIndex((item) => item.id === chapter.id) + 1;
+    els.editChapterId.value = chapter.id;
+    els.inputTimestamp.value = formatTime(chapter.timestamp);
+    els.inputTitle.value = chapter.title;
+    els.inputComment.value = chapter.comment || '';
+    els.inputTags.value = (chapter.tags || []).join(', ');
+    els.chapterMetadataFields.classList.add('hidden');
+    els.inputTimestamp.required = false;
+    els.inputTitle.required = false;
+    els.btnCancelEdit.classList.remove('hidden');
+    els.formHeading.textContent = `Chapter ${index} Comments`;
+    els.btnSaveChapter.textContent = 'Save Comments';
+    }
+
     export function resetForm(): void {
     els.editChapterId.value = '';
     els.inputTimestamp.value = '';
     els.inputTitle.value = '';
     els.inputComment.value = '';
     els.inputTags.value = '';
+    els.chapterMetadataFields.classList.remove('hidden');
+    els.inputTimestamp.required = true;
+    els.inputTitle.required = true;
     els.btnCancelEdit.classList.add('hidden');
     els.formHeading.textContent = '+ Add New Chapter';
+    els.btnSaveChapter.textContent = 'Add Chapter';
+    }
+
+    export function updateChapterComment(chapterId: string, comment: string, extraTags: string): boolean {
+    const chapter = state.chapters.find((item) => item.id === chapterId);
+    if (!chapter) return false;
+    chapter.comment = comment;
+    chapter.tags = extractTags(comment, extraTags);
+    return true;
     }
 
     export function startEditingChapter(id: string): void {
     const ch = state.chapters.find((c) => c.id === id);
     if (!ch) return;
+    state.activeChapterId = ch.id;
     setMode('edit');
-    els.editChapterId.value = ch.id;
-    els.inputTimestamp.value = formatTime(ch.timestamp);
-    els.inputTitle.value = ch.title;
-    els.inputComment.value = ch.comment || '';
-    els.inputTags.value = (ch.tags || []).join(', ');
-    els.btnCancelEdit.classList.remove('hidden');
-    els.formHeading.textContent = 'Editing Chapter';
-    els.inputTitle.focus();
+    updateActiveChapterSpotlight(ch);
+    els.inputComment.focus();
     }
 }
