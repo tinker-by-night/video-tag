@@ -1,7 +1,7 @@
 I want an app that lets me
 - take a video 1GB or smaller, already split into 50-150 chapters
-- add comments to each chapter
-- use tags in the comments
+- add comments to each chapter, with tags written directly in the comment
+- reuse existing tags with type-ahead suggestions while typing
 
 Then share the video with others to review.  When reviewing, they can
 - see the comments

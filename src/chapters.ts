@@ -174,7 +174,6 @@ namespace ChapterVault {
         els.activeChapterTime.textContent = '00:00';
         els.activeChapterTitle.textContent = 'Select a chapter to begin reviewing';
         els.activeChapterComment.textContent = 'Click any chapter in the sidebar to jump straight to that moment, or click any #tag to filter.';
-        els.activeChapterTags.innerHTML = '';
         return;
     }
     const idx = state.chapters.findIndex((c) => c.id === chapter.id) + 1;
@@ -182,14 +181,6 @@ namespace ChapterVault {
     els.activeChapterTime.textContent = formatTime(chapter.timestamp);
     els.activeChapterTitle.textContent = chapter.title;
     els.activeChapterComment.innerHTML = renderCommentWithClickableTags(chapter.comment || '');
-    els.activeChapterTags.innerHTML = (chapter.tags || [])
-        .map((rawTag) => {
-        const tag = normalizeTag(rawTag);
-        const selected = state.selectedTags.has(tag);
-        const cls = getTagBadgeClasses(tag, selected);
-        return `<button type="button" data-inline-tag="${escapeHtml(tag)}" class="px-2 py-0.5 rounded-full text-[11px] font-medium border transition ${cls}">${escapeHtml(tag)}</button>`;
-        })
-        .join('');
     }
 
     export function handlePlaybackTimeUpdate(): void {
@@ -302,6 +293,7 @@ namespace ChapterVault {
     state.mode = mode;
     const isEdit = mode === 'edit';
     els.authorFormContainer.classList.toggle('hidden', !isEdit);
+    els.activeChapterComment.classList.toggle('hidden', isEdit);
     els.btnAddAtCurrentTime.classList.toggle('hidden', !isEdit);
     if (isEdit) {
         const active = state.chapters.find((chapter) => chapter.id === state.activeChapterId);
@@ -325,8 +317,12 @@ namespace ChapterVault {
     els.editChapterId.value = chapter.id;
     els.inputTimestamp.value = formatTime(chapter.timestamp);
     els.inputTitle.value = chapter.title;
-    els.inputComment.value = chapter.comment || '';
-    els.inputTags.value = (chapter.tags || []).join(', ');
+    const comment = chapter.comment || '';
+    const commentTags = new Set(extractTags(comment, ''));
+    const missingTags = (chapter.tags || [])
+        .map(normalizeTag)
+        .filter((tag) => tag && !commentTags.has(tag));
+    els.inputComment.value = [comment, missingTags.join(' ')].filter(Boolean).join(comment ? '\n' : '');
     els.chapterMetadataFields.classList.add('hidden');
     els.inputTimestamp.required = false;
     els.inputTitle.required = false;
@@ -340,7 +336,7 @@ namespace ChapterVault {
     els.inputTimestamp.value = '';
     els.inputTitle.value = '';
     els.inputComment.value = '';
-    els.inputTags.value = '';
+    hideTagSuggestions();
     els.chapterMetadataFields.classList.remove('hidden');
     els.inputTimestamp.required = true;
     els.inputTitle.required = true;
@@ -349,12 +345,18 @@ namespace ChapterVault {
     els.btnSaveChapter.textContent = 'Add Chapter';
     }
 
-    export function updateChapterComment(chapterId: string, comment: string, extraTags: string): boolean {
+    export function updateChapterComment(chapterId: string, comment: string): boolean {
     const chapter = state.chapters.find((item) => item.id === chapterId);
     if (!chapter) return false;
     chapter.comment = comment;
-    chapter.tags = extractTags(comment, extraTags);
+    chapter.tags = extractTags(comment, '');
     return true;
+    }
+
+    export function hideTagSuggestions(): void {
+    els.tagSuggestions.innerHTML = '';
+    els.tagSuggestions.classList.add('hidden');
+    els.inputComment.setAttribute('aria-expanded', 'false');
     }
 
     export function startEditingChapter(id: string): void {

@@ -222,7 +222,6 @@
             <p id="activeChapterComment" class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
               Choose a chapter from the side list to review its comments, or click a tag to filter chapters.
             </p>
-            <div id="activeChapterTags" class="flex flex-wrap gap-1.5 mt-2"></div>
           </div>
           <button id="btnAddAtCurrentTime" type="button" class="hidden shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-medium transition">
             + Add Here
@@ -250,13 +249,15 @@
             </div>
             <input id="inputTitle" type="text" placeholder="Chapter title" aria-label="Chapter title" required class="w-full mb-2 bg-studio-950 border border-studio-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500" />
           </div>
-          <textarea id="inputComment" rows="3" placeholder="Chapter comments (e.g. 'Check mic hum #audio-fix @sarah /fix')" aria-label="Chapter comments" class="w-full bg-studio-950 border border-studio-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 resize-y"></textarea>
+          <div class="relative">
+            <textarea id="inputComment" rows="3" placeholder="Chapter comments (e.g. 'Check mic hum #audio-fix @sarah /fix')" aria-label="Chapter comments" aria-autocomplete="list" aria-controls="tagSuggestions" aria-expanded="false" class="w-full bg-studio-950 border border-studio-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 resize-y"></textarea>
+            <div id="tagSuggestions" role="listbox" aria-label="Tag suggestions" class="hidden absolute z-20 top-full left-0 right-0 max-h-40 overflow-y-auto rounded-lg border border-studio-600 bg-studio-900 p-1 shadow-xl"></div>
+          </div>
           <p class="text-[10px] text-slate-400 -mt-1">
-            Tags: <code class="text-indigo-300 font-semibold">#thing-event</code> &middot; <code class="text-emerald-300 font-semibold">@person</code> &middot; <code class="text-amber-300 font-semibold">/action</code>
+            Type <code class="text-indigo-300 font-semibold">#thing-event</code>, <code class="text-emerald-300 font-semibold">@person</code>, or <code class="text-amber-300 font-semibold">/action</code> in your comment. Existing tags are suggested as you type.
           </p>
 
-          <div class="flex gap-2">
-            <input id="inputTags" type="text" placeholder="Extra tags (e.g. #vfx, @editor, /approve)" aria-label="Extra chapter tags" class="flex-1 min-w-0 bg-studio-950 border border-studio-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500" />
+          <div class="flex justify-end">
             <button id="btnSaveChapter" type="submit" class="shrink-0 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition shadow-sm">
               Add Chapter
             </button>

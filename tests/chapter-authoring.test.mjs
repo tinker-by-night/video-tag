@@ -33,12 +33,28 @@ for (const source of [tagsSource, chaptersSource]) {
   vm.runInNewContext(compiled, context);
   context.state = context.ChapterVault.state;
   context.extractTags = context.ChapterVault.extractTags;
+  context.getTagSuggestions = context.ChapterVault.getTagSuggestions;
 }
+
+test('typing a tag prefix suggests matching tags already used in chapter comments', () => {
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(context.getTagSuggestions(
+      'Check #cam before @sam',
+      10,
+      ['#camera', '#wide-shot', '@sarah', '/review', '#CAMERA'],
+    ))),
+    {
+      start: 6,
+      end: 10,
+      suggestions: ['#camera'],
+    },
+  );
+});
 
 test('saving comments updates the selected chapter without changing its chapter metadata', () => {
   const { state, updateChapterComment } = context.ChapterVault;
 
-  assert.equal(updateChapterComment('ch-1', 'Keep the wide shot #camera @sam /review', ''), true);
+  assert.equal(updateChapterComment('ch-1', 'Keep the wide shot #camera @sam /review'), true);
 
   assert.deepEqual(
     JSON.parse(JSON.stringify(state.chapters)),
@@ -53,7 +69,7 @@ test('saving comments updates the selected chapter without changing its chapter 
       { id: 'ch-2', timestamp: 38, title: 'Finale', comment: 'Keep this', tags: [] },
     ],
   );
-  assert.equal(updateChapterComment('missing', 'No chapter', ''), false);
+  assert.equal(updateChapterComment('missing', 'No chapter'), false);
 });
 
 test('the chapter comment editor shares the video column and the chapter list stays in the side panel', () => {
@@ -66,4 +82,7 @@ test('the chapter comment editor shares the video column and the chapter list st
   assert.ok(chapterListPosition > asidePosition);
   assert.match(appMarkup, /id="chapterMetadataFields"/);
   assert.match(appMarkup, /md:flex-row/);
+  assert.match(appMarkup, /id="tagSuggestions"/);
+  assert.equal((appMarkup.match(/<textarea\b/g) || []).length, 1);
+  assert.doesNotMatch(appMarkup, /id="inputTags"|Extra tags/);
 });

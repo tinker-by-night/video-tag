@@ -67,6 +67,31 @@ namespace ChapterVault {
     return Array.from(set);
     }
 
+    export function getTagSuggestions(
+    commentText: string,
+    caretPosition: number,
+    existingTags: string[],
+    ): { start: number; end: number; suggestions: string[] } | null {
+    const tagRegex = /[#@/][a-zA-Z0-9_-]*/g;
+    let match: RegExpExecArray | null;
+    while ((match = tagRegex.exec(commentText)) !== null) {
+        const start = match.index;
+        const end = start + match[0].length;
+        if ((start > 0 && !/\s/.test(commentText[start - 1])) || caretPosition < start || caretPosition > end) {
+        continue;
+        }
+
+        const query = match[0].toLowerCase();
+        if (query.length < 2) return null;
+
+        const suggestions = Array.from(new Set(existingTags.map(normalizeTag).filter(Boolean)))
+        .filter((tag) => tag.startsWith(query) && tag !== query)
+        .sort((a, b) => a.localeCompare(b));
+        return suggestions.length > 0 ? { start, end, suggestions } : null;
+    }
+    return null;
+    }
+
     export function escapeHtml(text: string): string {
     const div = document.createElement('div');
     div.textContent = text || '';

@@ -34,8 +34,14 @@ function createPlaybackContext() {
     activeChapterNum: createElement(),
     activeChapterTime: createElement(),
     activeChapterTitle: createElement(),
-    activeChapterComment: createElement(),
-    activeChapterTags: createElement(),
+    activeChapterComment: {
+      ...createElement(),
+      classList: {
+        toggle(name, hidden) {
+          this[name] = hidden;
+        },
+      },
+    },
     chapterCountBadge: createElement(),
     btnClearFilters: createElement(),
     authorFormContainer: createElement(),
@@ -44,11 +50,12 @@ function createPlaybackContext() {
     inputTimestamp: { value: '', required: true },
     inputTitle: { value: '', required: true },
     inputComment: { value: '' },
-    inputTags: { value: '' },
     chapterMetadataFields: { classList: { add() {} } },
     btnCancelEdit: { classList: { remove() {} } },
     formHeading: createElement(),
     btnSaveChapter: createElement(),
+    btnModeEdit: createElement(),
+    btnModeReview: createElement(),
     chapterList: {
       innerHTML: '',
       querySelector() {
@@ -91,6 +98,7 @@ function createPlaybackContext() {
   for (const name of [
     'clearAllFilters',
     'escapeHtml',
+    'extractTags',
     'formatTime',
     'getTagBadgeClasses',
     'normalizeTag',
@@ -126,17 +134,42 @@ test('Next updates the comment authoring form to the selected chapter', () => {
   assert.equal(els.editChapterId.value, 'ch-2');
   assert.equal(els.formHeading.textContent, 'Chapter 2 Comments');
   assert.equal(els.inputComment.value, 'Second note #finale');
-  assert.equal(els.inputTags.value, '#finale');
+});
+
+test('editing a chapter moves legacy separate tags into the comment text', () => {
+  const { app, els } = createPlaybackContext();
+  const chapter = app.state.chapters[0];
+  chapter.comment = 'First note';
+  chapter.tags = ['#opening', '@sam'];
+  app.state.mode = 'edit';
+
+  app.jumpToChapter(chapter.id, false);
+
+  assert.equal(els.inputComment.value, 'First note\n#opening @sam');
 });
 
 test('chapter sidebar shows comment tags only once', () => {
   const { app, els } = createPlaybackContext();
 
   app.renderChapters();
+  app.updateActiveChapterSpotlight(app.state.chapters[0]);
 
   assert.match(els.chapterList.innerHTML, /First note/);
   assert.equal((els.chapterList.innerHTML.match(/data-inline-tag=/g) || []).length, 2);
   assert.doesNotMatch(els.chapterList.innerHTML, /flex flex-wrap gap-1 mt-2/);
+  assert.equal((els.activeChapterComment.innerHTML.match(/data-inline-tag=/g) || []).length, 1);
+  assert.doesNotMatch(appMarkup, /id="activeChapterTags"/);
+});
+
+test('active chapter comment is displayed only in review mode, not alongside the editable comment', () => {
+  const { app, els } = createPlaybackContext();
+
+  app.setMode('edit');
+  assert.equal(els.activeChapterComment.classList.hidden, true);
+  assert.equal(els.inputComment.value, 'First note #opening');
+
+  app.setMode('review');
+  assert.equal(els.activeChapterComment.classList.hidden, false);
 });
 
 test('disabling play-through loops the active chapter, and enabling it advances chapters', () => {
