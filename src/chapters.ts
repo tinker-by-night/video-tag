@@ -1,4 +1,6 @@
 namespace ChapterVault {
+    let playThroughSettingBeforeUnsavedComment: boolean | null = null;
+
     let toastTimer: number | undefined;
 
     export function showToast(message: string): void {
@@ -139,6 +141,7 @@ namespace ChapterVault {
         els.activeChapterTitle.textContent = 'Select a chapter to begin reviewing';
         els.activeChapterComment.textContent = 'Click any chapter in the sidebar to jump straight to that moment, or click any #tag to filter.';
         els.authorCommentInput.value = '';
+        updatePlayThroughForUnsavedComment();
         return;
     }
     const idx = state.chapters.findIndex((c) => c.id === chapter.id) + 1;
@@ -147,6 +150,30 @@ namespace ChapterVault {
     els.activeChapterTitle.textContent = chapter.title;
     els.activeChapterComment.innerHTML = renderCommentWithClickableTags(chapter.comment || '');
     els.authorCommentInput.value = chapter.comment || '';
+    updatePlayThroughForUnsavedComment();
+    }
+
+    export function updatePlayThroughForUnsavedComment(): void {
+    const activeChapter = state.chapters.find((chapter) => chapter.id === state.activeChapterId);
+    const hasUnsavedComment =
+        state.mode === 'author' &&
+        activeChapter !== undefined &&
+        els.authorCommentInput.value !== activeChapter.comment;
+
+    if (hasUnsavedComment) {
+        if (playThroughSettingBeforeUnsavedComment === null) {
+        playThroughSettingBeforeUnsavedComment = els.playThroughChaptersToggle.checked;
+        }
+        els.playThroughChaptersToggle.checked = false;
+        els.playThroughChaptersToggle.disabled = true;
+        return;
+    }
+
+    if (playThroughSettingBeforeUnsavedComment !== null) {
+        els.playThroughChaptersToggle.checked = playThroughSettingBeforeUnsavedComment;
+        playThroughSettingBeforeUnsavedComment = null;
+    }
+    els.playThroughChaptersToggle.disabled = false;
     }
 
     export function handlePlaybackTimeUpdate(): void {

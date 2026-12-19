@@ -110,6 +110,7 @@ function createPlaybackContext() {
     'renderCommentWithClickableTags',
     'renderChapters',
     'saveActiveChapterComment',
+    'updatePlayThroughForUnsavedComment',
     'setMode',
     'updateActiveChapterSpotlight',
     'jumpToChapter',
@@ -239,6 +240,44 @@ test('Author mode saves comments to the selected chapter without changing its ch
   assert.deepEqual(app.getFilteredChapters().map(({ id }) => id), ['ch-1']);
   app.state.activeChapterId = null;
   assert.equal(app.saveActiveChapterComment('No selection'), false);
+});
+
+test('unsaved author comments disable play-through and restore its previous setting when saved', () => {
+  const { app, els } = createPlaybackContext();
+  app.setMode('author');
+  els.authorCommentInput.value = 'Draft note';
+  app.updatePlayThroughForUnsavedComment();
+
+  assert.equal(els.playThroughChaptersToggle.checked, false);
+  assert.equal(els.playThroughChaptersToggle.disabled, true);
+
+  els.videoPlayer.currentTime = 12;
+  app.handlePlaybackTimeUpdate();
+
+  assert.equal(app.state.activeChapterId, 'ch-1');
+  assert.equal(els.videoPlayer.currentTime, 0);
+  assert.equal(els.authorCommentInput.value, 'Draft note');
+
+  assert.equal(app.saveActiveChapterComment(els.authorCommentInput.value), true);
+
+  assert.equal(app.state.chapters[0].comment, 'Draft note');
+  assert.equal(els.playThroughChaptersToggle.checked, true);
+  assert.equal(els.playThroughChaptersToggle.disabled, false);
+});
+
+test('resolving an unsaved author comment preserves a previously unchecked play-through setting', () => {
+  const { app, els } = createPlaybackContext();
+  els.playThroughChaptersToggle.checked = false;
+  app.setMode('author');
+  els.authorCommentInput.value = 'Draft note';
+  app.updatePlayThroughForUnsavedComment();
+  assert.equal(els.playThroughChaptersToggle.disabled, true);
+
+  els.authorCommentInput.value = app.state.chapters[0].comment;
+  app.updatePlayThroughForUnsavedComment();
+
+  assert.equal(els.playThroughChaptersToggle.checked, false);
+  assert.equal(els.playThroughChaptersToggle.disabled, false);
 });
 
 test('a loaded video warns when it has no chapters and clears the warning when chapters are available', () => {

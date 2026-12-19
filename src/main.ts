@@ -70,7 +70,10 @@ namespace ChapterVault {
     }
     showToast('Chapter comment saved');
     });
-    els.authorCommentInput.addEventListener('input', updateTagSuggestions);
+    els.authorCommentInput.addEventListener('input', () => {
+    updateTagSuggestions();
+    updatePlayThroughForUnsavedComment();
+    });
     els.authorCommentInput.addEventListener('blur', hideTagSuggestions);
     els.authorCommentInput.addEventListener('keydown', (e) => {
     const options = els.tagSuggestions.querySelectorAll<HTMLButtonElement>('[data-tag-suggestion-index]');
