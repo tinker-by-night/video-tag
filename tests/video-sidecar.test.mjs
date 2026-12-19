@@ -4,13 +4,34 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-const mediaSource = await readFile(new URL('../src/media.ts', import.meta.url), 'utf8');
-const tagsSource = await readFile(new URL('../src/tags.ts', import.meta.url), 'utf8');
-const stateSource = await readFile(new URL('../src/state.ts', import.meta.url), 'utf8');
-const chaptersSource = await readFile(new URL('../src/chapters.ts', import.meta.url), 'utf8');
-const projectsSource = await readFile(new URL('../src/projects.ts', import.meta.url), 'utf8');
-const mainSource = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8');
-const appMarkup = await readFile(new URL('../src/index.html', import.meta.url), 'utf8');
+const mediaSource = await readFile(
+  new URL('../src/media.ts', import.meta.url),
+  'utf8',
+);
+const tagsSource = await readFile(
+  new URL('../src/tags.ts', import.meta.url),
+  'utf8',
+);
+const stateSource = await readFile(
+  new URL('../src/state.ts', import.meta.url),
+  'utf8',
+);
+const chaptersSource = await readFile(
+  new URL('../src/chapters.ts', import.meta.url),
+  'utf8',
+);
+const projectsSource = await readFile(
+  new URL('../src/projects.ts', import.meta.url),
+  'utf8',
+);
+const mainSource = await readFile(
+  new URL('../src/main.ts', import.meta.url),
+  'utf8',
+);
+const appMarkup = await readFile(
+  new URL('../src/index.html', import.meta.url),
+  'utf8',
+);
 
 function createMediaContext({ indexedDB } = {}) {
   const hiddenStates = new Map();
@@ -21,17 +42,27 @@ function createMediaContext({ indexedDB } = {}) {
       add(token) {
         hiddenStates.set(name, token);
       },
-      remove(token) {
+      remove(_token) {
         hiddenStates.delete(name);
       },
     },
   });
   const clickedVideoInput = {
     clickCount: 0,
-    click() { this.clickCount += 1; },
+    click() {
+      this.clickCount += 1;
+    },
   };
   const state = {
-    chapters: [{ id: 'old', timestamp: 0, title: 'Old video', comment: 'Stale comment', tags: [] }],
+    chapters: [
+      {
+        id: 'old',
+        timestamp: 0,
+        title: 'Old video',
+        comment: 'Stale comment',
+        tags: [],
+      },
+    ],
     selectedTags: new Set(['#old']),
     searchQuery: 'stale',
     activeChapterId: 'old',
@@ -50,7 +81,9 @@ function createMediaContext({ indexedDB } = {}) {
     videoModal: { classList: { add() {} } },
     recentProjectsList: {
       children: [],
-      replaceChildren(...children) { this.children = children; },
+      replaceChildren(...children) {
+        this.children = children;
+      },
       innerHTML: '',
     },
   };
@@ -66,14 +99,27 @@ function createMediaContext({ indexedDB } = {}) {
     DOMException,
     Blob,
     document: {
-      body: { appendChild(element) { anchors.push(element); } },
+      body: {
+        appendChild(element) {
+          anchors.push(element);
+        },
+      },
       createElement: (tagName) => ({
         tagName,
         dataset: {},
-        append(...children) { this.children = children; },
-        setAttribute(name, value) { this.attributes ??= {}; this.attributes[name] = value; },
-        click() { this.clicked = true; },
-        remove() { this.removed = true; },
+        append(...children) {
+          this.children = children;
+        },
+        setAttribute(name, value) {
+          this.attributes ??= {};
+          this.attributes[name] = value;
+        },
+        click() {
+          this.clicked = true;
+        },
+        remove() {
+          this.removed = true;
+        },
       }),
     },
     URL: {
@@ -89,9 +135,17 @@ function createMediaContext({ indexedDB } = {}) {
     renderAll() {},
     console,
   };
-  for (const source of [tagsSource, chaptersSource, projectsSource, mediaSource]) {
+  for (const source of [
+    tagsSource,
+    chaptersSource,
+    projectsSource,
+    mediaSource,
+  ]) {
     const compiled = ts.transpileModule(source, {
-      compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.None },
+      compilerOptions: {
+        target: ts.ScriptTarget.ES2020,
+        module: ts.ModuleKind.None,
+      },
     }).outputText;
     vm.runInNewContext(compiled, context);
   }
@@ -111,7 +165,14 @@ function createMediaContext({ indexedDB } = {}) {
   ]) {
     context[name] = context.Loci[name];
   }
-  return { app: context.Loci, els, hiddenStates, context, createdUrls, anchors };
+  return {
+    app: context.Loci,
+    els,
+    hiddenStates,
+    context,
+    createdUrls,
+    anchors,
+  };
 }
 
 function createIndexedDbMock() {
@@ -200,25 +261,37 @@ test('opening a video loads its embedded chapters and keeps existing imported ch
     { id: 'embedded-2', timestamp: 12, title: 'Finale', comment: '', tags: [] },
   ];
   const pendingReads = [];
-  context.readMp4Chapters = () => new Promise((resolve) => pendingReads.push(resolve));
+  context.readMp4Chapters = () =>
+    new Promise((resolve) => pendingReads.push(resolve));
   app.loadLocalVideoFile({ name: 'review.mp4', size: 1024 });
   pendingReads[0](embedded);
   await new Promise((resolve) => setImmediate(resolve));
 
-  assert.deepEqual(Array.from(app.state.chapters, ({ title }) => title), ['Opening', 'Finale']);
+  assert.deepEqual(
+    Array.from(app.state.chapters, ({ title }) => title),
+    ['Opening', 'Finale'],
+  );
   assert.equal(app.state.activeChapterId, 'embedded-1');
 
-  const imported = [{ id: 'sidecar', timestamp: 4, title: 'Imported', comment: '', tags: [] }];
+  const imported = [
+    { id: 'sidecar', timestamp: 4, title: 'Imported', comment: '', tags: [] },
+  ];
   app.loadLocalVideoFile({ name: 'another.mp4', size: 1024 });
   app.state.chapters = imported;
   pendingReads[1](embedded);
   await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(Array.from(app.state.chapters, ({ id }) => id), ['sidecar']);
+  assert.deepEqual(
+    Array.from(app.state.chapters, ({ id }) => id),
+    ['sidecar'],
+  );
 });
 
 test('drag and drop opens video files and ignores non-video files', () => {
   const { app } = createMediaContext();
-  assert.match(mainSource, /addEventListener\('drop', \(e\) => \{\s*handleVideoDrop\(e\.dataTransfer\?\.files\?\.\[0\]\);/);
+  assert.match(
+    mainSource,
+    /addEventListener\('drop', \(e\) => \{\s*handleVideoDrop\(e\.dataTransfer\?\.files\?\.\[0\]\);/,
+  );
   app.handleVideoDrop({ name: 'review.mp4', type: 'video/mp4' });
   assert.equal(app.state.currentVideoName, 'review.mp4');
 
@@ -229,34 +302,53 @@ test('drag and drop opens video files and ignores non-video files', () => {
 });
 
 test('landing page hides video-only controls and keeps only video-opening actions', () => {
-  assert.match(appMarkup, /id="videoHeaderActions" class="hidden/);
-  assert.match(appMarkup, /id="videoUtilityBar" class="hidden/);
+  assert.match(appMarkup, /id="videoHeaderActions"[^>]*class="hidden/);
+  assert.match(appMarkup, /id="videoUtilityBar"[^>]*class="hidden/);
   assert.doesNotMatch(appMarkup, /id="activeChapterPanel"/);
-  assert.match(appMarkup, /id="chapterSidebar" class="hidden/);
+  assert.match(appMarkup, /id="chapterSidebar"[^>]*class="hidden/);
   assert.match(appMarkup, /id="btnPickLocalVideo"/);
   assert.match(appMarkup, /id="recentProjectsList"/);
-  assert.doesNotMatch(appMarkup, /id="btnOpenExistingJson"|id="projectFileInput"|id="btnLandingOpenUrl"/);
+  assert.doesNotMatch(
+    appMarkup,
+    /id="btnOpenExistingJson"|id="projectFileInput"|id="btnLandingOpenUrl"/,
+  );
   assert.doesNotMatch(appMarkup, /Use a Video Link|Open Existing JSON/);
   assert.match(appMarkup, /Choose a video that already has chapter markers/);
-  assert.match(appMarkup, /id="chapterWarning" role="alert"/);
+  assert.match(appMarkup, /id="chapterWarning"[^>]*role="alert"/);
 });
 
 test('a separately chosen sidecar must match the video filename convention', async () => {
   const { app } = createMediaContext();
   const json = JSON.stringify({
-    chapters: [{ id: 'matching', timestamp: 12, title: 'Scene', comment: 'Keep this #scene @John', tags: ['@John'] }],
+    chapters: [
+      {
+        id: 'matching',
+        timestamp: 12,
+        title: 'Scene',
+        comment: 'Keep this #scene @John',
+        tags: ['@John'],
+      },
+    ],
   });
 
   const jsonFile = (name) => ({ name, text: async () => json });
 
   await app.handleImportFile(jsonFile('other.json'), 'review.cut.json');
-  assert.deepEqual(Array.from(app.state.chapters, ({ id }) => id), ['old']);
+  assert.deepEqual(
+    Array.from(app.state.chapters, ({ id }) => id),
+    ['old'],
+  );
 
   await app.handleImportFile(jsonFile('review.cut.json'), 'review.cut.json');
-  assert.deepEqual(
-    JSON.parse(JSON.stringify(app.state.chapters)),
-    [{ id: 'matching', timestamp: 12, title: 'Scene', comment: 'Keep this #scene @John', tags: ['@John', '#scene'] }],
-  );
+  assert.deepEqual(JSON.parse(JSON.stringify(app.state.chapters)), [
+    {
+      id: 'matching',
+      timestamp: 12,
+      title: 'Scene',
+      comment: 'Keep this #scene @John',
+      tags: ['@John', '#scene'],
+    },
+  ]);
   assert.equal(app.state.activeChapterId, 'matching');
 });
 
@@ -280,7 +372,13 @@ test('export writes a versioned sidecar using the video filename convention', as
   const { app, createdUrls, anchors } = createMediaContext();
   app.state.currentVideoName = 'review.cut.mp4';
   app.state.chapters = [
-    { id: 'opening', timestamp: 0, title: 'Opening', comment: 'Look #wide @coach /repeat', tags: ['#wide', '@coach', '/repeat'] },
+    {
+      id: 'opening',
+      timestamp: 0,
+      title: 'Opening',
+      comment: 'Look #wide @coach /repeat',
+      tags: ['#wide', '@coach', '/repeat'],
+    },
   ];
 
   app.exportJson();
@@ -296,10 +394,13 @@ test('export writes a versioned sidecar using the video filename convention', as
   assert.equal(payload.version, 1);
   assert.match(payload.exportedAt, /^\d{4}-\d\d-\d\dT/);
   assert.deepEqual(payload.chapters, app.state.chapters);
-  const roundTripSucceeded = await app.handleImportFile({
-    name: anchors[0].download,
-    text: () => blob.text(),
-  }, 'review.cut.json');
+  const roundTripSucceeded = await app.handleImportFile(
+    {
+      name: anchors[0].download,
+      text: () => blob.text(),
+    },
+    'review.cut.json',
+  );
   assert.equal(roundTripSucceeded, true);
   assert.deepEqual(
     JSON.parse(JSON.stringify(app.state.chapters)),
@@ -318,7 +419,9 @@ test('opening a recent project restores both files after permission is granted',
     let permissionRequests = 0;
     return {
       name,
-      get permissionRequests() { return permissionRequests; },
+      get permissionRequests() {
+        return permissionRequests;
+      },
       queryPermission: async () => 'prompt',
       requestPermission: async () => {
         permissionRequests += 1;
@@ -358,7 +461,9 @@ test('opening a recent project does not proceed when file permission is denied',
   };
 
   await assert.rejects(
-    app.openRecentProjectFiles(project, async () => { opened = true; }),
+    app.openRecentProjectFiles(project, async () => {
+      opened = true;
+    }),
     /Permission to open review\.mp4 was not granted/,
   );
   assert.equal(opened, false);
@@ -370,9 +475,18 @@ test('selecting a video and JSON together saves and reopens their chapters as a 
   const videoFile = { name: 'review.mp4', size: 1024, text: async () => '' };
   const jsonFile = {
     name: 'review-comments.json',
-    text: async () => JSON.stringify({
-      chapters: [{ id: 'scene', timestamp: 5, title: 'Scene', comment: 'Review #scene', tags: [] }],
-    }),
+    text: async () =>
+      JSON.stringify({
+        chapters: [
+          {
+            id: 'scene',
+            timestamp: 5,
+            title: 'Scene',
+            comment: 'Review #scene',
+            tags: [],
+          },
+        ],
+      }),
   };
   const makeHandle = (file) => ({
     name: file.name,
@@ -394,12 +508,18 @@ test('selecting a video and JSON together saves and reopens their chapters as a 
   assert.equal(els.recentProjectsList.children.length, 1);
   const projectCard = els.recentProjectsList.children[0];
   assert.equal(projectCard.children[0].dataset.projectId, 'recent-id');
-  assert.match(projectCard.children[0].children[1].textContent, /review-comments\.json/);
+  assert.match(
+    projectCard.children[0].children[1].textContent,
+    /review-comments\.json/,
+  );
 
   await app.openRecentProject('recent-id');
   assert.equal(app.state.currentVideoName, 'review.mp4');
   assert.equal(app.state.chapters[0].comment, 'Review #scene');
-  assert.equal(els.recentProjectsList.children[0].children[0].children[1].textContent, 'Video and review-comments.json');
+  assert.equal(
+    els.recentProjectsList.children[0].children[0].children[1].textContent,
+    'Video and review-comments.json',
+  );
   assert.equal(indexedDB.records.size, 1);
 });
 
@@ -420,7 +540,11 @@ test('selecting only a video does not open a second picker and saves a video-onl
     return [videoHandle];
   };
 
-  await app.chooseVideoFile({ click() { throw new Error('Unexpected fallback picker'); } });
+  await app.chooseVideoFile({
+    click() {
+      throw new Error('Unexpected fallback picker');
+    },
+  });
 
   assert.equal(pickerCalls, 1);
   assert.equal(app.state.currentVideoName, 'review.mp4');
@@ -441,9 +565,18 @@ test('importing JSON for a recent video saves it as the project sidecar for reop
   };
   const sidecarFile = {
     name: 'review-comments.json',
-    text: async () => JSON.stringify({
-      chapters: [{ id: 'imported', timestamp: 5, title: 'Scene', comment: 'Imported comment', tags: [] }],
-    }),
+    text: async () =>
+      JSON.stringify({
+        chapters: [
+          {
+            id: 'imported',
+            timestamp: 5,
+            title: 'Scene',
+            comment: 'Imported comment',
+            tags: [],
+          },
+        ],
+      }),
   };
   const sidecarHandle = {
     name: sidecarFile.name,
@@ -452,10 +585,18 @@ test('importing JSON for a recent video saves it as the project sidecar for reop
     requestPermission: async () => 'granted',
   };
   context.window.showOpenFilePicker = async () => [videoHandle];
-  await app.chooseVideoFile({ click() { throw new Error('Unexpected fallback picker'); } });
+  await app.chooseVideoFile({
+    click() {
+      throw new Error('Unexpected fallback picker');
+    },
+  });
   context.window.showOpenFilePicker = async () => [sidecarHandle];
 
-  await app.chooseImportFile({ click() { throw new Error('Unexpected fallback import'); } });
+  await app.chooseImportFile({
+    click() {
+      throw new Error('Unexpected fallback import');
+    },
+  });
 
   const project = indexedDB.records.get('recent-id');
   assert.equal(project.sidecarHandle, sidecarHandle);
@@ -468,8 +609,12 @@ test('importing JSON for a recent video saves it as the project sidecar for reop
 test('a recent project is opened from its single landing-page list action', () => {
   assert.match(mainSource, /openRecentProject\(button\.dataset\.projectId/);
   assert.match(projectsSource, /await openRecentProjectFiles\(project/);
-  assert.match(projectsSource, /loadLocalVideoFile\(video, project\.videoHandle\)/);
-  assert.match(projectsSource, /handleImportFile\(sidecar, project\.sidecarName \?\? sidecar\.name\)/);
+  assert.match(
+    projectsSource,
+    /loadLocalVideoFile\(video, project\.videoHandle\)/,
+  );
+  assert.match(projectsSource, /handleImportFile\(/);
+  assert.match(projectsSource, /project\.sidecarName\s*\?\?\s*sidecar\.name/);
 });
 
 test('a recent project can be deleted without opening it', async () => {
@@ -488,13 +633,19 @@ test('a recent project can be deleted without opening it', async () => {
   assert.equal(card.children[0].dataset.projectId, 'recent-id');
   assert.equal(card.children[1].dataset.deleteProjectId, 'recent-id');
   assert.equal(card.children[1].textContent, 'Delete');
-  assert.equal(card.children[1].attributes['aria-label'], 'Delete recent project review.mp4');
+  assert.equal(
+    card.children[1].attributes['aria-label'],
+    'Delete recent project review.mp4',
+  );
 
   await app.deleteRecentProject('recent-id');
 
   assert.equal(indexedDB.records.has('recent-id'), false);
   assert.match(els.recentProjectsList.innerHTML, /No recent projects yet/);
-  assert.match(mainSource, /deleteRecentProject\(deleteButton\.dataset\.deleteProjectId/);
+  assert.match(
+    mainSource,
+    /deleteRecentProject\(\s*deleteButton\.dataset\.deleteProjectId/,
+  );
 });
 
 test('chapters are not restored from browser storage on app startup', () => {

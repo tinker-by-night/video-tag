@@ -42,7 +42,8 @@ namespace Loci {
     selectionStart: number;
   }
 
-  const authorCommentInput = getElement<CommentEditorElement>('authorCommentInput');
+  const authorCommentInput =
+    getElement<CommentEditorElement>('authorCommentInput');
   Object.defineProperties(authorCommentInput, {
     value: {
       get(): string {
@@ -55,9 +56,11 @@ namespace Loci {
     selectionStart: {
       get(): number {
         const selection = document.getSelection();
-        if (!selection || selection.rangeCount === 0) return authorCommentInput.textContent?.length || 0;
+        if (!selection || selection.rangeCount === 0)
+          return authorCommentInput.textContent?.length || 0;
         const range = selection.getRangeAt(0);
-        if (!authorCommentInput.contains(range.startContainer)) return authorCommentInput.textContent?.length || 0;
+        if (!authorCommentInput.contains(range.startContainer))
+          return authorCommentInput.textContent?.length || 0;
         const beforeCaret = range.cloneRange();
         beforeCaret.selectNodeContents(authorCommentInput);
         beforeCaret.setEnd(range.startContainer, range.startOffset);
@@ -91,7 +94,9 @@ namespace Loci {
     chapterSidebar: getElement('chapterSidebar'),
     currentTimeBadge: getElement('currentTimeBadge'),
     playbackSpeed: getElement<HTMLSelectElement>('playbackSpeed'),
-    playThroughChaptersToggle: getElement<HTMLInputElement>('playThroughChaptersToggle'),
+    playThroughChaptersToggle: getElement<HTMLInputElement>(
+      'playThroughChaptersToggle',
+    ),
     btnPrevChapter: getElement<HTMLButtonElement>('btnPrevChapter'),
     btnNextChapter: getElement<HTMLButtonElement>('btnNextChapter'),
     btnOpenVideoModal: getElement<HTMLButtonElement>('btnOpenVideoModal'),

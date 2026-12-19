@@ -4,10 +4,22 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-const tagsSource = await readFile(new URL('../src/tags.ts', import.meta.url), 'utf8');
-const chaptersSource = await readFile(new URL('../src/chapters.ts', import.meta.url), 'utf8');
-const mainSource = await readFile(new URL('../src/main.ts', import.meta.url), 'utf8');
-const appMarkup = await readFile(new URL('../src/index.html', import.meta.url), 'utf8');
+const tagsSource = await readFile(
+  new URL('../src/tags.ts', import.meta.url),
+  'utf8',
+);
+const chaptersSource = await readFile(
+  new URL('../src/chapters.ts', import.meta.url),
+  'utf8',
+);
+const mainSource = await readFile(
+  new URL('../src/main.ts', import.meta.url),
+  'utf8',
+);
+const appMarkup = await readFile(
+  new URL('../src/index.html', import.meta.url),
+  'utf8',
+);
 
 function createElement() {
   return {
@@ -25,9 +37,27 @@ function createElement() {
 function createPlaybackContext() {
   const state = {
     chapters: [
-      { id: 'ch-1', timestamp: 0, title: 'Opening', comment: 'First note #opening', tags: ['#opening'] },
-      { id: 'ch-2', timestamp: 10, title: 'Finale', comment: 'Second note #finale', tags: ['#finale'] },
-      { id: 'ch-3', timestamp: 20, title: 'Credits', comment: 'Third note #credits', tags: ['#credits'] },
+      {
+        id: 'ch-1',
+        timestamp: 0,
+        title: 'Opening',
+        comment: 'First note #opening',
+        tags: ['#opening'],
+      },
+      {
+        id: 'ch-2',
+        timestamp: 10,
+        title: 'Finale',
+        comment: 'Second note #finale',
+        tags: ['#finale'],
+      },
+      {
+        id: 'ch-3',
+        timestamp: 20,
+        title: 'Credits',
+        comment: 'Third note #credits',
+        tags: ['#credits'],
+      },
     ],
     currentVideoUrl: 'video.mp4',
     selectedTags: new Set(),
@@ -39,7 +69,12 @@ function createPlaybackContext() {
   const els = {
     currentTimeBadge: createElement(),
     authorCommentEditor: createElement(),
-    authorCommentInput: { value: '', innerHTML: '', textContent: '', selectionStart: 0 },
+    authorCommentInput: {
+      value: '',
+      innerHTML: '',
+      textContent: '',
+      selectionStart: 0,
+    },
     chapterCountBadge: createElement(),
     btnClearFilters: createElement(),
     tagFilterBar: createElement(),
@@ -64,7 +99,12 @@ function createPlaybackContext() {
       playCalls: 0,
       pauseCalls: 0,
       hidden: false,
-      classList: { hidden: false, contains() { return this.hidden; } },
+      classList: {
+        hidden: false,
+        contains() {
+          return this.hidden;
+        },
+      },
       play() {
         this.playCalls += 1;
         return Promise.resolve();
@@ -94,7 +134,10 @@ function createPlaybackContext() {
 
   for (const source of [tagsSource, chaptersSource]) {
     const compiled = ts.transpileModule(source, {
-      compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.None },
+      compilerOptions: {
+        target: ts.ScriptTarget.ES2020,
+        module: ts.ModuleKind.None,
+      },
     }).outputText;
     vm.runInNewContext(compiled, context);
   }
@@ -153,9 +196,15 @@ test('chapter sidebar shows chapter comments and tags without a duplicate spotli
   app.renderChapters();
 
   assert.match(els.chapterList.innerHTML, /First note/);
-  assert.equal((els.chapterList.innerHTML.match(/data-inline-tag=/g) || []).length, 3);
+  assert.equal(
+    (els.chapterList.innerHTML.match(/data-inline-tag=/g) || []).length,
+    3,
+  );
   assert.doesNotMatch(els.chapterList.innerHTML, /flex flex-wrap gap-1 mt-2/);
-  assert.doesNotMatch(appMarkup, /id="activeChapterPanel"|id="activeChapterTitle"|id="activeChapterComment"/);
+  assert.doesNotMatch(
+    appMarkup,
+    /id="activeChapterPanel"|id="activeChapterTitle"|id="activeChapterComment"/,
+  );
 });
 
 test('chapter cards do not expose chapter creation or deletion controls', () => {
@@ -172,11 +221,16 @@ test('tag typeahead suggests existing tags at the active comment token', () => {
   const comment = 'Review @jo';
 
   assert.deepEqual(
-    JSON.parse(JSON.stringify(app.getTagSuggestions(
-      comment,
-      comment.length,
-      ['@John', '@jones', '#captions', '@John'],
-    ))),
+    JSON.parse(
+      JSON.stringify(
+        app.getTagSuggestions(comment, comment.length, [
+          '@John',
+          '@jones',
+          '#captions',
+          '@John',
+        ]),
+      ),
+    ),
     {
       start: 7,
       end: 10,
@@ -185,21 +239,41 @@ test('tag typeahead suggests existing tags at the active comment token', () => {
   );
   assert.equal(app.getTagSuggestions('Review @John', 12, ['@John']), null);
   assert.deepEqual(
-    JSON.parse(JSON.stringify(app.getTagSuggestions('Review @john', 12, ['@John']))).suggestions,
+    JSON.parse(
+      JSON.stringify(app.getTagSuggestions('Review @john', 12, ['@John'])),
+    ).suggestions,
     ['@John'],
   );
-  assert.deepEqual(Array.from(app.extractTags('Review @John and @john', '')), ['@John', '@john']);
-  assert.equal(app.replaceTagSuggestion('Review @jo please', 7, 10, '@John'), 'Review @John please');
-  assert.equal(app.getTagSuggestions('A URL https://example.com', 8, ['@coach']), null);
+  assert.deepEqual(Array.from(app.extractTags('Review @John and @john', '')), [
+    '@John',
+    '@john',
+  ]);
+  assert.equal(
+    app.replaceTagSuggestion('Review @jo please', 7, 10, '@John'),
+    'Review @John please',
+  );
+  assert.equal(
+    app.getTagSuggestions('A URL https://example.com', 8, ['@coach']),
+    null,
+  );
   assert.equal(app.getTagSuggestions('Review #', 8, ['#opening']), null);
-  assert.match(appMarkup, /id="authorCommentInput"[^>]*aria-autocomplete="list"/);
-  assert.match(appMarkup, /id="tagSuggestions" role="listbox"/);
+  assert.match(
+    appMarkup,
+    /id="authorCommentInput"[^>]*aria-autocomplete="list"/,
+  );
+  assert.match(appMarkup, /id="tagSuggestions"[^>]*role="listbox"/);
   assert.match(appMarkup, /id="authorCommentInput"[^>]*contenteditable="true"/);
   assert.match(appMarkup, /background: #ffffff !important/);
-  assert.match(app.renderEditableComment('Hello @Dylan and #badpass'), /inline-flex.*(?:emerald|indigo).*@Dylan/);
+  assert.match(
+    app.renderEditableComment('Hello @Dylan and #badpass'),
+    /inline-flex.*(?:emerald|indigo).*@Dylan/,
+  );
   assert.match(mainSource, /authorCommentInput\.addEventListener\('input'/);
   assert.match(mainSource, /authorCommentInput\.addEventListener\('keydown'/);
-  assert.match(mainSource, /selectTagSuggestion\(options\[activeTagSuggestionIndex\]\.dataset\.tagSuggestion/);
+  assert.match(
+    mainSource,
+    /selectTagSuggestion\(\s*options\[activeTagSuggestionIndex\]\.dataset\.tagSuggestion/,
+  );
 });
 
 test('chapter search and tag filters support ANY, ALL, and clearing all criteria', () => {
@@ -209,16 +283,28 @@ test('chapter search and tag filters support ANY, ALL, and clearing all criteria
   app.state.chapters[2].tags = ['#credits', '@coach'];
 
   app.state.selectedTags = new Set(['#opening', '@coach']);
-  assert.deepEqual(app.getFilteredChapters().map(({ id }) => id), ['ch-1', 'ch-3']);
+  assert.deepEqual(
+    app.getFilteredChapters().map(({ id }) => id),
+    ['ch-1', 'ch-3'],
+  );
 
   app.state.matchMode = 'ALL';
-  assert.deepEqual(app.getFilteredChapters().map(({ id }) => id), ['ch-1']);
+  assert.deepEqual(
+    app.getFilteredChapters().map(({ id }) => id),
+    ['ch-1'],
+  );
 
   app.state.selectedTags.clear();
   app.state.searchQuery = 'THIRD NOTE';
-  assert.deepEqual(app.getFilteredChapters().map(({ id }) => id), ['ch-3']);
+  assert.deepEqual(
+    app.getFilteredChapters().map(({ id }) => id),
+    ['ch-3'],
+  );
   app.state.searchQuery = '#finale';
-  assert.deepEqual(app.getFilteredChapters().map(({ id }) => id), ['ch-2']);
+  assert.deepEqual(
+    app.getFilteredChapters().map(({ id }) => id),
+    ['ch-2'],
+  );
 
   els.searchInput = { value: '#finale' };
   app.state.selectedTags.add('#finale');
@@ -236,7 +322,9 @@ test('keyboard shortcuts control playback, seeking, and chapter navigation', () 
       key,
       code,
       target,
-      preventDefault() { prevented = true; },
+      preventDefault() {
+        prevented = true;
+      },
     });
     return prevented;
   };
@@ -278,7 +366,10 @@ test('keyboard shortcuts control playback, seeking, and chapter navigation', () 
 test('playback speed accepts supported rates and falls back to normal speed', () => {
   const { app, els } = createPlaybackContext();
   assert.match(mainSource, /playbackSpeed\.addEventListener\('change'/);
-  assert.match(mainSource, /setPlaybackSpeed\(\(e\.currentTarget as HTMLSelectElement\)\.value\)/);
+  assert.match(
+    mainSource,
+    /setPlaybackSpeed\(\(e\.currentTarget as HTMLSelectElement\)\.value\)/,
+  );
 
   for (const speed of ['0.5', '0.75', '1', '1.25', '1.5', '2']) {
     app.setPlaybackSpeed(speed);
@@ -291,7 +382,10 @@ test('playback speed accepts supported rates and falls back to normal speed', ()
 test('comment editing is always available for an open chapter and hidden without one', () => {
   const { app, els } = createPlaybackContext();
 
-  assert.doesNotMatch(appMarkup, /workspaceModeSelector|authorModeRadio|reviewModeRadio/);
+  assert.doesNotMatch(
+    appMarkup,
+    /workspaceModeSelector|authorModeRadio|reviewModeRadio/,
+  );
   app.updateChapterCommentEditor(app.state.chapters[0]);
   assert.equal(els.authorCommentEditor.classList.hidden, false);
   assert.equal(els.authorCommentInput.value, 'First note #opening');
@@ -303,10 +397,25 @@ test('comment editing is always available for an open chapter and hidden without
 test('global keyboard shortcuts ignore editable comment content', () => {
   const { app } = createPlaybackContext();
 
-  assert.equal(app.isEditableKeyboardTarget({ tagName: 'DIV', isContentEditable: true }), true);
-  assert.equal(app.isEditableKeyboardTarget({ tagName: 'SPAN', isContentEditable: true }), true);
-  assert.equal(app.isEditableKeyboardTarget({ tagName: 'TEXTAREA', isContentEditable: false }), true);
-  assert.equal(app.isEditableKeyboardTarget({ tagName: 'DIV', isContentEditable: false }), false);
+  assert.equal(
+    app.isEditableKeyboardTarget({ tagName: 'DIV', isContentEditable: true }),
+    true,
+  );
+  assert.equal(
+    app.isEditableKeyboardTarget({ tagName: 'SPAN', isContentEditable: true }),
+    true,
+  );
+  assert.equal(
+    app.isEditableKeyboardTarget({
+      tagName: 'TEXTAREA',
+      isContentEditable: false,
+    }),
+    true,
+  );
+  assert.equal(
+    app.isEditableKeyboardTarget({ tagName: 'DIV', isContentEditable: false }),
+    false,
+  );
   assert.equal(app.isEditableKeyboardTarget(null), false);
 });
 
@@ -314,17 +423,17 @@ test('comment editing saves all tag kinds without changing chapter markers', () 
   const { app, els } = createPlaybackContext();
   els.authorCommentInput.value = 'Keep this moment #camera @John /repeat';
 
-  assert.equal(app.saveActiveChapterComment(els.authorCommentInput.value), true);
-  assert.deepEqual(
-    JSON.parse(JSON.stringify(app.state.chapters[0])),
-    {
-      id: 'ch-1',
-      timestamp: 0,
-      title: 'Opening',
-      comment: 'Keep this moment #camera @John /repeat',
-      tags: ['#camera', '@John', '/repeat'],
-    },
+  assert.equal(
+    app.saveActiveChapterComment(els.authorCommentInput.value),
+    true,
   );
+  assert.deepEqual(JSON.parse(JSON.stringify(app.state.chapters[0])), {
+    id: 'ch-1',
+    timestamp: 0,
+    title: 'Opening',
+    comment: 'Keep this moment #camera @John /repeat',
+    tags: ['#camera', '@John', '/repeat'],
+  });
   app.state.chapters.push({
     id: 'ch-lowercase',
     timestamp: 30,
@@ -333,7 +442,10 @@ test('comment editing saves all tag kinds without changing chapter markers', () 
     tags: ['@john'],
   });
   app.state.selectedTags.add('@John');
-  assert.deepEqual(app.getFilteredChapters().map(({ id }) => id), ['ch-1']);
+  assert.deepEqual(
+    app.getFilteredChapters().map(({ id }) => id),
+    ['ch-1'],
+  );
   app.state.activeChapterId = null;
   assert.equal(app.saveActiveChapterComment('No selection'), false);
 });
@@ -353,7 +465,10 @@ test('unsaved comments disable play-through and restore its previous setting whe
   assert.equal(els.videoPlayer.currentTime, 0);
   assert.equal(els.authorCommentInput.value, 'Draft note');
 
-  assert.equal(app.saveActiveChapterComment(els.authorCommentInput.value), true);
+  assert.equal(
+    app.saveActiveChapterComment(els.authorCommentInput.value),
+    true,
+  );
 
   assert.equal(app.state.chapters[0].comment, 'Draft note');
   assert.equal(els.playThroughChaptersToggle.checked, true);
@@ -383,7 +498,9 @@ test('a loaded video warns when it has no chapters and clears the warning when c
 
   assert.equal(els.chapterWarning.classList.hidden, false);
 
-  app.state.chapters = [{ id: 'ch-1', timestamp: 0, title: 'Opening', comment: '', tags: [] }];
+  app.state.chapters = [
+    { id: 'ch-1', timestamp: 0, title: 'Opening', comment: '', tags: [] },
+  ];
   app.state.activeChapterId = 'ch-1';
   app.renderAll();
 
@@ -415,7 +532,10 @@ test('disabling play-through loops the active chapter, and enabling it advances 
   assert.equal(els.videoPlayer.playCalls, 1);
   assert.match(appMarkup, /id="playThroughChaptersToggle"/);
   assert.match(appMarkup, /Play through chapters/);
-  assert.match(appMarkup, /When off, playback repeats the current chapter.*When on, playback continues through chapters matching the current filters/);
+  assert.match(
+    appMarkup,
+    /When off, playback repeats the current chapter.*When on, playback continues through chapters matching the current filters/,
+  );
 });
 
 test('play-through skips chapters excluded by the current filters', () => {

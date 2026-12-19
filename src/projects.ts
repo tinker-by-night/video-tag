@@ -1,7 +1,11 @@
 namespace Loci {
   export interface PersistentFileHandle extends FileSystemFileHandle {
-    queryPermission(options?: { mode?: 'read' | 'readwrite' }): Promise<PermissionState>;
-    requestPermission(options?: { mode?: 'read' | 'readwrite' }): Promise<PermissionState>;
+    queryPermission(options?: {
+      mode?: 'read' | 'readwrite';
+    }): Promise<PermissionState>;
+    requestPermission(options?: {
+      mode?: 'read' | 'readwrite';
+    }): Promise<PermissionState>;
   }
 
   export interface RecentProject {
@@ -25,16 +29,25 @@ namespace Loci {
   const PROJECT_STORE = 'projects';
   const MAX_RECENT_PROJECTS = 6;
 
-  function openDatabase(name: string, createStore: boolean): Promise<IDBDatabase> {
+  function openDatabase(
+    name: string,
+    createStore: boolean,
+  ): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
       const request = indexedDB.open(name, 1);
       request.onupgradeneeded = () => {
-        if (createStore && !request.result.objectStoreNames.contains(PROJECT_STORE)) {
+        if (
+          createStore &&
+          !request.result.objectStoreNames.contains(PROJECT_STORE)
+        ) {
           request.result.createObjectStore(PROJECT_STORE, { keyPath: 'id' });
         }
       };
       request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error ?? new Error('Could not open recent projects database'));
+      request.onerror = () =>
+        reject(
+          request.error ?? new Error('Could not open recent projects database'),
+        );
     });
   }
 
@@ -47,24 +60,35 @@ namespace Loci {
 
     const [legacyProjects, currentProjects] = await Promise.all([
       new Promise<RecentProject[]>((resolve, reject) => {
-        const transaction = legacyDatabase.transaction(PROJECT_STORE, 'readonly');
+        const transaction = legacyDatabase.transaction(
+          PROJECT_STORE,
+          'readonly',
+        );
         const request = transaction.objectStore(PROJECT_STORE).getAll();
         request.onsuccess = () => resolve(request.result as RecentProject[]);
-        request.onerror = () => reject(request.error ?? new Error('Could not read legacy recent projects'));
+        request.onerror = () =>
+          reject(
+            request.error ?? new Error('Could not read legacy recent projects'),
+          );
       }),
       new Promise<RecentProject[]>((resolve, reject) => {
         const transaction = database.transaction(PROJECT_STORE, 'readonly');
         const request = transaction.objectStore(PROJECT_STORE).getAll();
         request.onsuccess = () => resolve(request.result as RecentProject[]);
-        request.onerror = () => reject(request.error ?? new Error('Could not read recent projects'));
+        request.onerror = () =>
+          reject(request.error ?? new Error('Could not read recent projects'));
       }),
     ]);
     legacyDatabase.close();
 
-    const currentById = new Map(currentProjects.map((project) => [project.id, project]));
+    const currentById = new Map(
+      currentProjects.map((project) => [project.id, project]),
+    );
     const projectsToMigrate = legacyProjects.filter((legacyProject) => {
       const currentProject = currentById.get(legacyProject.id);
-      return !currentProject || legacyProject.lastOpened > currentProject.lastOpened;
+      return (
+        !currentProject || legacyProject.lastOpened > currentProject.lastOpened
+      );
     });
 
     if (projectsToMigrate.length === 0) return;
@@ -74,8 +98,14 @@ namespace Loci {
       const store = transaction.objectStore(PROJECT_STORE);
       projectsToMigrate.forEach((project) => store.put(project));
       transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error ?? new Error('Could not migrate recent projects'));
-      transaction.onabort = () => reject(transaction.error ?? new Error('Could not migrate recent projects'));
+      transaction.onerror = () =>
+        reject(
+          transaction.error ?? new Error('Could not migrate recent projects'),
+        );
+      transaction.onabort = () =>
+        reject(
+          transaction.error ?? new Error('Could not migrate recent projects'),
+        );
     });
   }
 
@@ -94,9 +124,13 @@ namespace Loci {
         const projects = request.result as RecentProject[];
         resolve(projects.sort((a, b) => b.lastOpened - a.lastOpened));
       };
-      request.onerror = () => reject(request.error ?? new Error('Could not load recent projects'));
+      request.onerror = () =>
+        reject(request.error ?? new Error('Could not load recent projects'));
       transaction.oncomplete = () => database.close();
-      transaction.onerror = () => reject(transaction.error ?? new Error('Could not load recent projects'));
+      transaction.onerror = () =>
+        reject(
+          transaction.error ?? new Error('Could not load recent projects'),
+        );
     });
   }
 
@@ -128,8 +162,10 @@ namespace Loci {
       const store = transaction.objectStore(PROJECT_STORE);
       store.put(project);
       transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error ?? new Error('Could not save recent project'));
-      transaction.onabort = () => reject(transaction.error ?? new Error('Could not save recent project'));
+      transaction.onerror = () =>
+        reject(transaction.error ?? new Error('Could not save recent project'));
+      transaction.onabort = () =>
+        reject(transaction.error ?? new Error('Could not save recent project'));
     });
     database.close();
 
@@ -138,11 +174,18 @@ namespace Loci {
       const staleProjects = projects.slice(MAX_RECENT_PROJECTS);
       const cleanupDatabase = await getDatabase();
       await new Promise<void>((resolve, reject) => {
-        const transaction = cleanupDatabase.transaction(PROJECT_STORE, 'readwrite');
+        const transaction = cleanupDatabase.transaction(
+          PROJECT_STORE,
+          'readwrite',
+        );
         const store = transaction.objectStore(PROJECT_STORE);
         staleProjects.forEach((staleProject) => store.delete(staleProject.id));
         transaction.oncomplete = () => resolve();
-        transaction.onerror = () => reject(transaction.error ?? new Error('Could not clean up recent projects'));
+        transaction.onerror = () =>
+          reject(
+            transaction.error ??
+              new Error('Could not clean up recent projects'),
+          );
       });
       cleanupDatabase.close();
     }
@@ -172,9 +215,10 @@ namespace Loci {
   async function getReadableFile(handle: PersistentFileHandle): Promise<File> {
     const permissionOptions = { mode: 'read' as const };
     const permission = await handle.queryPermission(permissionOptions);
-    const granted = permission === 'granted'
-      ? permission
-      : await handle.requestPermission(permissionOptions);
+    const granted =
+      permission === 'granted'
+        ? permission
+        : await handle.requestPermission(permissionOptions);
     if (granted !== 'granted') {
       throw new Error(`Permission to open ${handle.name} was not granted`);
     }
@@ -189,8 +233,12 @@ namespace Loci {
     await restoreRecentProject(project, async (video, sidecar) => {
       loadLocalVideoFile(video, project.videoHandle);
       if (sidecar) {
-        const imported = await handleImportFile(sidecar, project.sidecarName ?? sidecar.name);
-        if (!imported) throw new Error(`Could not load comments from ${sidecar.name}`);
+        const imported = await handleImportFile(
+          sidecar,
+          project.sidecarName ?? sidecar.name,
+        );
+        if (!imported)
+          throw new Error(`Could not load comments from ${sidecar.name}`);
       }
     });
   }
@@ -201,14 +249,22 @@ namespace Loci {
       const transaction = database.transaction(PROJECT_STORE, 'readwrite');
       transaction.objectStore(PROJECT_STORE).delete(id);
       transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error ?? new Error('Could not delete recent project'));
-      transaction.onabort = () => reject(transaction.error ?? new Error('Could not delete recent project'));
+      transaction.onerror = () =>
+        reject(
+          transaction.error ?? new Error('Could not delete recent project'),
+        );
+      transaction.onabort = () =>
+        reject(
+          transaction.error ?? new Error('Could not delete recent project'),
+        );
     });
     database.close();
     await renderRecentProjects();
   }
 
-  export async function chooseImportFile(fallbackInput: HTMLInputElement): Promise<void> {
+  export async function chooseImportFile(
+    fallbackInput: HTMLInputElement,
+  ): Promise<void> {
     const picker = (window as FilePickerWindow).showOpenFilePicker;
     if (!picker) {
       fallbackInput.click();
@@ -218,7 +274,12 @@ namespace Loci {
     try {
       const [handle] = await picker({
         multiple: false,
-        types: [{ description: 'Chapter JSON', accept: { 'application/json': ['.json'] } }],
+        types: [
+          {
+            description: 'Chapter JSON',
+            accept: { 'application/json': ['.json'] },
+          },
+        ],
       });
       if (!handle) return;
 
@@ -234,7 +295,8 @@ namespace Loci {
 
   export async function renderRecentProjects(): Promise<void> {
     if (!('indexedDB' in window)) {
-      els.recentProjectsList.innerHTML = '<p class="text-sm text-slate-500">Recent projects are not supported in this browser.</p>';
+      els.recentProjectsList.innerHTML =
+        '<p class="text-sm text-slate-500">Recent projects are not supported in this browser.</p>';
       return;
     }
 
@@ -247,34 +309,43 @@ namespace Loci {
       return;
     }
 
-    els.recentProjectsList.replaceChildren(...projects.map((project) => {
-      const card = document.createElement('div');
-      card.className = 'flex items-center gap-2 rounded-lg border border-studio-700 bg-white p-2 transition hover:border-indigo-400';
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.dataset.projectId = project.id;
-      button.className = 'min-w-0 flex-1 px-2 py-1 text-left';
-      const title = document.createElement('span');
-      title.className = 'block truncate text-sm font-medium text-slate-800';
-      title.textContent = project.videoName;
-      const details = document.createElement('span');
-      details.className = 'mt-1 block text-xs text-slate-500';
-      details.textContent = project.sidecarName
-        ? `Video and ${project.sidecarName}`
-        : 'Video only';
-      button.append(title, details);
-      const deleteButton = document.createElement('button');
-      deleteButton.type = 'button';
-      deleteButton.dataset.deleteProjectId = project.id;
-      deleteButton.className = 'shrink-0 rounded-md px-3 py-2 text-xs font-medium text-rose-700 transition hover:bg-rose-50';
-      deleteButton.textContent = 'Delete';
-      deleteButton.setAttribute('aria-label', `Delete recent project ${project.videoName}`);
-      card.append(button, deleteButton);
-      return card;
-    }));
+    els.recentProjectsList.replaceChildren(
+      ...projects.map((project) => {
+        const card = document.createElement('div');
+        card.className =
+          'flex items-center gap-2 rounded-lg border border-studio-700 bg-white p-2 transition hover:border-indigo-400';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.projectId = project.id;
+        button.className = 'min-w-0 flex-1 px-2 py-1 text-left';
+        const title = document.createElement('span');
+        title.className = 'block truncate text-sm font-medium text-slate-800';
+        title.textContent = project.videoName;
+        const details = document.createElement('span');
+        details.className = 'mt-1 block text-xs text-slate-500';
+        details.textContent = project.sidecarName
+          ? `Video and ${project.sidecarName}`
+          : 'Video only';
+        button.append(title, details);
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.dataset.deleteProjectId = project.id;
+        deleteButton.className =
+          'shrink-0 rounded-md px-3 py-2 text-xs font-medium text-rose-700 transition hover:bg-rose-50';
+        deleteButton.textContent = 'Delete';
+        deleteButton.setAttribute(
+          'aria-label',
+          `Delete recent project ${project.videoName}`,
+        );
+        card.append(button, deleteButton);
+        return card;
+      }),
+    );
   }
 
-  export async function chooseVideoFile(fallbackInput: HTMLInputElement): Promise<void> {
+  export async function chooseVideoFile(
+    fallbackInput: HTMLInputElement,
+  ): Promise<void> {
     const picker = (window as FilePickerWindow).showOpenFilePicker;
     if (!picker) {
       fallbackInput.click();
@@ -284,30 +355,40 @@ namespace Loci {
     try {
       const handles = await picker({
         multiple: true,
-        types: [{
-          description: 'Video and chapter JSON files',
-          accept: {
-            'video/mp4': ['.mp4'],
-            'video/webm': ['.webm'],
-            'video/quicktime': ['.mov'],
-            'video/x-m4v': ['.m4v'],
-            'application/json': ['.json'],
+        types: [
+          {
+            description: 'Video and chapter JSON files',
+            accept: {
+              'video/mp4': ['.mp4'],
+              'video/webm': ['.webm'],
+              'video/quicktime': ['.mov'],
+              'video/x-m4v': ['.m4v'],
+              'application/json': ['.json'],
+            },
           },
-        }],
+        ],
       });
-      const videoHandles = handles.filter((handle) => !handle.name.toLowerCase().endsWith('.json'));
+      const videoHandles = handles.filter(
+        (handle) => !handle.name.toLowerCase().endsWith('.json'),
+      );
       if (videoHandles.length !== 1) {
-        if (videoHandles.length > 1) showToast('Choose one video and its matching JSON file');
-        else if (handles.length > 0) showToast('Choose a video to start a project');
+        if (videoHandles.length > 1)
+          showToast('Choose one video and its matching JSON file');
+        else if (handles.length > 0)
+          showToast('Choose a video to start a project');
         return;
       }
 
       const videoHandle = videoHandles[0];
       const expectedSidecarName = getSidecarFilename(videoHandle.name);
-      const jsonHandles = handles.filter((handle) => handle.name.toLowerCase().endsWith('.json'));
-      const sidecarHandle = jsonHandles.find((handle) =>
-        handle.name.toLowerCase() === expectedSidecarName.toLowerCase())
-        ?? (jsonHandles.length === 1 ? jsonHandles[0] : undefined);
+      const jsonHandles = handles.filter((handle) =>
+        handle.name.toLowerCase().endsWith('.json'),
+      );
+      const sidecarHandle =
+        jsonHandles.find(
+          (handle) =>
+            handle.name.toLowerCase() === expectedSidecarName.toLowerCase(),
+        ) ?? (jsonHandles.length === 1 ? jsonHandles[0] : undefined);
       if (jsonHandles.length > 1 && !sidecarHandle) {
         showToast(`Choose one JSON file matching ${videoHandle.name}`);
         return;
@@ -332,5 +413,4 @@ namespace Loci {
       throw error;
     }
   }
-
 }

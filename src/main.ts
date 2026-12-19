@@ -4,9 +4,11 @@ namespace Loci {
 
   function getCommentEditorCaret(): number {
     const selection = window.getSelection();
-    if (!selection || selection.rangeCount === 0) return els.authorCommentInput.textContent?.length ?? 0;
+    if (!selection || selection.rangeCount === 0)
+      return els.authorCommentInput.textContent?.length ?? 0;
     const range = selection.getRangeAt(0);
-    if (!els.authorCommentInput.contains(range.startContainer)) return els.authorCommentInput.textContent?.length ?? 0;
+    if (!els.authorCommentInput.contains(range.startContainer))
+      return els.authorCommentInput.textContent?.length ?? 0;
     const beforeCaret = range.cloneRange();
     beforeCaret.selectNodeContents(els.authorCommentInput);
     beforeCaret.setEnd(range.startContainer, range.startOffset);
@@ -16,7 +18,10 @@ namespace Loci {
   function setCommentEditorCaret(offset: number): void {
     const selection = window.getSelection();
     if (!selection) return;
-    const walker = document.createTreeWalker(els.authorCommentInput, NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(
+      els.authorCommentInput,
+      NodeFilter.SHOW_TEXT,
+    );
     let remaining = offset;
     let node: Node | null;
     while ((node = walker.nextNode())) {
@@ -35,7 +40,9 @@ namespace Loci {
 
   function renderCommentEditor(): void {
     const caret = getCommentEditorCaret();
-    els.authorCommentInput.innerHTML = renderEditableComment(els.authorCommentInput.textContent || '');
+    els.authorCommentInput.innerHTML = renderEditableComment(
+      els.authorCommentInput.textContent || '',
+    );
     setCommentEditorCaret(caret);
   }
 
@@ -72,7 +79,9 @@ namespace Loci {
   }
 
   function setActiveTagSuggestion(index: number): void {
-    const options = els.tagSuggestions.querySelectorAll<HTMLButtonElement>('[data-tag-suggestion-index]');
+    const options = els.tagSuggestions.querySelectorAll<HTMLButtonElement>(
+      '[data-tag-suggestion-index]',
+    );
     if (options.length === 0) return;
     activeTagSuggestionIndex = (index + options.length) % options.length;
     options.forEach((option, optionIndex) => {
@@ -86,7 +95,12 @@ namespace Loci {
     if (!tagSuggestionRange) return;
     const { start, end } = tagSuggestionRange;
     const value = els.authorCommentInput.textContent || '';
-    els.authorCommentInput.textContent = replaceTagSuggestion(value, start, end, tag);
+    els.authorCommentInput.textContent = replaceTagSuggestion(
+      value,
+      start,
+      end,
+      tag,
+    );
     renderCommentEditor();
     els.authorCommentInput.focus();
     setCommentEditorCaret(start + tag.length);
@@ -95,149 +109,184 @@ namespace Loci {
 
   export function initializeApp(): void {
     // EVENT LISTENERS
-    els.btnOpenVideoModal.addEventListener('click', () => els.videoModal.classList.remove('hidden'));
+    els.btnOpenVideoModal.addEventListener('click', () =>
+      els.videoModal.classList.remove('hidden'),
+    );
     els.btnSaveComment.addEventListener('click', () => {
-    if (!saveActiveChapterComment(els.authorCommentInput.value)) {
+      if (!saveActiveChapterComment(els.authorCommentInput.value)) {
         showToast('Select a chapter before saving a comment');
         return;
-    }
-    showToast('Chapter comment saved');
+      }
+      showToast('Chapter comment saved');
     });
     els.authorCommentInput.addEventListener('input', () => {
-    renderCommentEditor();
-    updateTagSuggestions();
-    updatePlayThroughForUnsavedComment();
+      renderCommentEditor();
+      updateTagSuggestions();
+      updatePlayThroughForUnsavedComment();
     });
     els.authorCommentInput.addEventListener('blur', hideTagSuggestions);
     els.authorCommentInput.addEventListener('keydown', (e) => {
-    const options = els.tagSuggestions.querySelectorAll<HTMLButtonElement>('[data-tag-suggestion-index]');
-    if (options.length === 0) return;
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const options = els.tagSuggestions.querySelectorAll<HTMLButtonElement>(
+        '[data-tag-suggestion-index]',
+      );
+      if (options.length === 0) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
-        setActiveTagSuggestion(activeTagSuggestionIndex + (e.key === 'ArrowDown' ? 1 : -1));
-    } else if (e.key === 'Enter' || e.key === 'Tab') {
+        setActiveTagSuggestion(
+          activeTagSuggestionIndex + (e.key === 'ArrowDown' ? 1 : -1),
+        );
+      } else if (e.key === 'Enter' || e.key === 'Tab') {
         e.preventDefault();
-        selectTagSuggestion(options[activeTagSuggestionIndex].dataset.tagSuggestion ?? '');
-    } else if (e.key === 'Escape') {
+        selectTagSuggestion(
+          options[activeTagSuggestionIndex].dataset.tagSuggestion ?? '',
+        );
+      } else if (e.key === 'Escape') {
         hideTagSuggestions();
-    }
+      }
     });
     els.tagSuggestions.addEventListener('mousedown', (e) => e.preventDefault());
     els.tagSuggestions.addEventListener('click', (e) => {
-    const option = (e.target as Element).closest<HTMLButtonElement>('[data-tag-suggestion]');
-    if (option) selectTagSuggestion(option.dataset.tagSuggestion ?? '');
+      const option = (e.target as Element).closest<HTMLButtonElement>(
+        '[data-tag-suggestion]',
+      );
+      if (option) selectTagSuggestion(option.dataset.tagSuggestion ?? '');
     });
-    els.btnCloseVideoModal.addEventListener('click', () => els.videoModal.classList.add('hidden'));
+    els.btnCloseVideoModal.addEventListener('click', () =>
+      els.videoModal.classList.add('hidden'),
+    );
     els.videoModal.addEventListener('click', (e) => {
-    if (e.target === els.videoModal) els.videoModal.classList.add('hidden');
+      if (e.target === els.videoModal) els.videoModal.classList.add('hidden');
     });
 
     els.btnPickLocalVideo.addEventListener('click', () => {
-    void chooseVideoFile(els.videoFileInput).catch((error: unknown) => {
-        showToast(`Could not open video: ${error instanceof Error ? error.message : String(error)}`);
-    });
+      void chooseVideoFile(els.videoFileInput).catch((error: unknown) => {
+        showToast(
+          `Could not open video: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
     });
     els.btnModalPickFile.addEventListener('click', () => {
-    void chooseVideoFile(els.videoFileInput).catch((error: unknown) => {
-        showToast(`Could not open video: ${error instanceof Error ? error.message : String(error)}`);
-    });
+      void chooseVideoFile(els.videoFileInput).catch((error: unknown) => {
+        showToast(
+          `Could not open video: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
     });
     els.videoFileInput.addEventListener('change', (e) => {
-    const input = e.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (file) loadLocalVideoFile(file);
+      const input = e.currentTarget as HTMLInputElement;
+      const file = input.files?.[0];
+      input.value = '';
+      if (file) loadLocalVideoFile(file);
     });
     els.recentProjectsList.addEventListener('click', (e) => {
-    const target = e.target as Element;
-    const deleteButton = target.closest<HTMLButtonElement>('[data-delete-project-id]');
-    if (deleteButton) {
+      const target = e.target as Element;
+      const deleteButton = target.closest<HTMLButtonElement>(
+        '[data-delete-project-id]',
+      );
+      if (deleteButton) {
         e.stopPropagation();
-        void deleteRecentProject(deleteButton.dataset.deleteProjectId ?? '').catch((error: unknown) => {
-            showToast(`Could not delete recent project: ${error instanceof Error ? error.message : String(error)}`);
+        void deleteRecentProject(
+          deleteButton.dataset.deleteProjectId ?? '',
+        ).catch((error: unknown) => {
+          showToast(
+            `Could not delete recent project: ${error instanceof Error ? error.message : String(error)}`,
+          );
         });
         return;
-    }
-    const button = target.closest<HTMLButtonElement>('[data-project-id]');
-    if (!button) return;
-    void openRecentProject(button.dataset.projectId ?? '').catch((error: unknown) => {
-        showToast(`Could not reopen project: ${error instanceof Error ? error.message : String(error)}`);
-    });
+      }
+      const button = target.closest<HTMLButtonElement>('[data-project-id]');
+      if (!button) return;
+      void openRecentProject(button.dataset.projectId ?? '').catch(
+        (error: unknown) => {
+          showToast(
+            `Could not reopen project: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        },
+      );
     });
     // Drag & Drop video loading
     ['dragenter', 'dragover'].forEach((evt) => {
-    els.videoDropZone.addEventListener(evt, (e) => {
+      els.videoDropZone.addEventListener(evt, (e) => {
         e.preventDefault();
         els.videoDropZone.classList.add('drop-active');
-    });
+      });
     });
     ['dragleave', 'drop'].forEach((evt) => {
-    els.videoDropZone.addEventListener(evt, (e) => {
+      els.videoDropZone.addEventListener(evt, (e) => {
         e.preventDefault();
         els.videoDropZone.classList.remove('drop-active');
-    });
+      });
     });
     els.videoDropZone.addEventListener('drop', (e) => {
-    handleVideoDrop(e.dataTransfer?.files?.[0]);
+      handleVideoDrop(e.dataTransfer?.files?.[0]);
     });
 
     // Import / Export
     els.btnExportJson.addEventListener('click', exportJson);
     els.btnImportData.addEventListener('click', () => {
-    void chooseImportFile(els.dataFileInput).catch((error: unknown) => {
-        showToast(`Could not import chapter JSON: ${error instanceof Error ? error.message : String(error)}`);
-    });
+      void chooseImportFile(els.dataFileInput).catch((error: unknown) => {
+        showToast(
+          `Could not import chapter JSON: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
     });
     els.dataFileInput.addEventListener('change', (e) => {
-    const input = e.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
-    if (file) void handleImportFile(file);
-    input.value = '';
+      const input = e.currentTarget as HTMLInputElement;
+      const file = input.files?.[0];
+      if (file) void handleImportFile(file);
+      input.value = '';
     });
     // Shortcuts modal
-    els.btnShortcuts.addEventListener('click', () => els.shortcutsModal.classList.remove('hidden'));
-    els.btnCloseShortcuts.addEventListener('click', () => els.shortcutsModal.classList.add('hidden'));
+    els.btnShortcuts.addEventListener('click', () =>
+      els.shortcutsModal.classList.remove('hidden'),
+    );
+    els.btnCloseShortcuts.addEventListener('click', () =>
+      els.shortcutsModal.classList.add('hidden'),
+    );
     els.shortcutsModal.addEventListener('click', (e) => {
-    if (e.target === els.shortcutsModal) els.shortcutsModal.classList.add('hidden');
+      if (e.target === els.shortcutsModal)
+        els.shortcutsModal.classList.add('hidden');
     });
 
     // Search & Filter
     els.searchInput.addEventListener('input', (e) => {
-    state.searchQuery = (e.currentTarget as HTMLInputElement).value;
-    renderChapters();
+      state.searchQuery = (e.currentTarget as HTMLInputElement).value;
+      renderChapters();
     });
     els.btnClearFilters.addEventListener('click', clearAllFilters);
     els.btnToggleMatchAll.addEventListener('click', () => {
-    state.matchMode = state.matchMode === 'ANY' ? 'ALL' : 'ANY';
-    els.matchModeLabel.textContent = state.matchMode;
-    renderChapters();
+      state.matchMode = state.matchMode === 'ANY' ? 'ALL' : 'ANY';
+      els.matchModeLabel.textContent = state.matchMode;
+      renderChapters();
     });
 
     // Tag filter bar click delegation
     els.tagFilterBar.addEventListener('click', (e) => {
-    const btn = (e.target as Element).closest<HTMLElement>('[data-filter-tag]');
-    if (btn) toggleTagFilter(btn.dataset.filterTag ?? '');
+      const btn = (e.target as Element).closest<HTMLElement>(
+        '[data-filter-tag]',
+      );
+      if (btn) toggleTagFilter(btn.dataset.filterTag ?? '');
     });
 
     // Chapter list click delegation (jump and inline tag)
     els.chapterList.addEventListener('click', (e) => {
-    const target = e.target as Element;
-    const tagBtn = target.closest<HTMLElement>('[data-inline-tag]');
-    if (tagBtn) {
+      const target = e.target as Element;
+      const tagBtn = target.closest<HTMLElement>('[data-inline-tag]');
+      if (tagBtn) {
         e.stopPropagation();
         toggleTagFilter(tagBtn.dataset.inlineTag ?? '');
         return;
-    }
-    const card = target.closest<HTMLElement>('[data-chapter-id]');
-    if (card) {
+      }
+      const card = target.closest<HTMLElement>('[data-chapter-id]');
+      if (card) {
         const chapterId = card.dataset.chapterId ?? '';
         jumpToChapter(chapterId, true);
-    }
+      }
     });
 
     // Playback controls
     els.playbackSpeed.addEventListener('change', (e) => {
-    setPlaybackSpeed((e.currentTarget as HTMLSelectElement).value);
+      setPlaybackSpeed((e.currentTarget as HTMLSelectElement).value);
     });
     els.btnPrevChapter.addEventListener('click', () => jumpRelativeChapter(-1));
     els.btnNextChapter.addEventListener('click', () => jumpRelativeChapter(1));
@@ -250,7 +299,9 @@ namespace Loci {
     document.addEventListener('keydown', handleKeyboardShortcut);
     renderAll();
     void renderRecentProjects().catch((error: unknown) => {
-      showToast(`Could not load recent projects: ${error instanceof Error ? error.message : String(error)}`);
+      showToast(
+        `Could not load recent projects: ${error instanceof Error ? error.message : String(error)}`,
+      );
     });
   }
 }

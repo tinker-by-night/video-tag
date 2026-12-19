@@ -6,7 +6,12 @@ const html = await readFile(sourceHtmlPath, 'utf8');
 const sourceScript = '<script src="../dist/main.js"></script>';
 
 if (!html.includes(sourceScript)) {
-  throw new Error(`Expected script reference not found in ${sourceHtmlPath.pathname}`);
+  throw new Error(
+    `Expected script reference not found in ${sourceHtmlPath.pathname}`,
+  );
 }
 
-await writeFile(outputHtmlPath, html.replace(sourceScript, '<script src="./main.js"></script>'));
+await writeFile(
+  outputHtmlPath,
+  html.replace(sourceScript, '<script src="./main.js"></script>'),
+);
