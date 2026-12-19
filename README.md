@@ -1,13 +1,13 @@
 # Loci
 
-Loci is a private, local video chapter and tag reviewer. It displays the chapter markers and comments already present in a video or its matching JSON sidecar. Author mode lets you edit comments on existing chapters; it does not create, edit, or delete chapter markers.
+Loci is a private, local video chapter and tag reviewer. It displays the chapter markers and comments already present in a video or its matching JSON sidecar. The chapter comment editor changes comments on existing chapters; it does not create, edit, or delete chapter markers.
 
 See [USER_STORIES.md](./USER_STORIES.md) for the supported user-story
 manifest and priorities.
 
-Choose a video that already has chapter markers. If a loaded video has none, Loci warns that chapter markers need to be added before loading it for review. Use the Author and Review radio controls to edit existing chapter comments or review them.
+Choose a video that already has chapter markers. If a loaded video has none, Loci warns that chapter markers need to be added before loading it for review. The chapter comment editor is available when a chapter is selected; it edits comments on existing chapters without changing the markers.
 
-While an Author-mode comment differs from its saved version, **Play through chapters** is temporarily unchecked and disabled so playback stays on that chapter. Saving or discarding the draft restores the setting that was active before editing.
+While a chapter comment has unsaved edits, **Play through chapters** is temporarily unchecked and disabled so playback stays on that chapter. Saving the comment restores the setting that was active before editing.
 
 ## Build and package
 
@@ -23,10 +23,12 @@ npm run build
 The build writes `dist/index.html` and a bundled classic script at `dist/main.js`. Open `dist/index.html` directly in a browser or ZIP the contents of `dist/` for distribution; no server or runtime installation is required. Tailwind CSS and fonts are loaded from their CDNs, so internet access is needed for those styling assets.
 
 For a complete local quality check, run `npm run check`. This runs TypeScript
-type checking, ESLint, Prettier validation, and the test suite. Use `npm run lint:fix`
-and `npm run format` to apply lint and formatting fixes.
+type checking, ESLint, Prettier validation, and the test suite. Running `npm test`
+builds the app first so the bundle integration test always exercises current
+sources. Use `npm run lint:fix` and `npm run format` to apply lint and formatting
+fixes.
 
-The TypeScript is split into `state.ts`, `tags.ts`, `chapters.ts`, `mp4-chapters.ts`, `projects.ts`, `media.ts`, and `main.ts`. Locally loaded MP4 files have their embedded QuickTime chapter tracks read on-device. The build bundles these into a single script so it remains compatible with browsers' `file://` restrictions on JavaScript modules.
+The TypeScript is split into `state.ts`, `tags.ts`, `chapters.ts`, `mp4-chapters.ts`, `projects.ts`, `media.ts`, and `main.ts`. `main.ts` lists the source dependencies with TypeScript reference directives; add new source files to that dependency chain rather than maintaining a separate compiler file list. Locally loaded MP4 files have their embedded QuickTime chapter tracks read on-device. The build bundles these into a single script so it remains compatible with browsers' `file://` restrictions on JavaScript modules.
 
 ## Chapter JSON sidecars
 

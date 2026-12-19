@@ -8,13 +8,5 @@
     "outFile": "dist/main.js",
     "skipLibCheck": true
   },
-  "files": [
-    "src/state.ts",
-    "src/tags.ts",
-    "src/chapters.ts",
-    "src/mp4-chapters.ts",
-    "src/projects.ts",
-    "src/media.ts",
-    "src/main.ts"
-  ]
+  "files": ["src/main.ts"]
 }

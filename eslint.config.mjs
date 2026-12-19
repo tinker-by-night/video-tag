@@ -16,6 +16,10 @@ export default tseslint.config(
     },
     rules: {
       '@typescript-eslint/no-namespace': 'off',
+      '@typescript-eslint/triple-slash-reference': [
+        'error',
+        { path: 'always' },
+      ],
       '@typescript-eslint/no-unused-vars': [
         'error',
         {

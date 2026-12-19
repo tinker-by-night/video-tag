@@ -5,6 +5,7 @@
   "scripts": {
     "build": "tsc --project tsconfig.json && node scripts/build.mjs",
     "typecheck": "tsc --project tsconfig.json --noEmit",
+    "pretest": "npm run build",
     "test": "node --test",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

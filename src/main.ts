@@ -1,3 +1,10 @@
+/// <reference path="./state.ts" />
+/// <reference path="./tags.ts" />
+/// <reference path="./chapters.ts" />
+/// <reference path="./mp4-chapters.ts" />
+/// <reference path="./projects.ts" />
+/// <reference path="./media.ts" />
+
 namespace Loci {
   let tagSuggestionRange: { start: number; end: number } | null = null;
   let activeTagSuggestionIndex = 0;
@@ -107,39 +114,7 @@ namespace Loci {
     updateTagSuggestions();
   }
 
-  export function initializeApp(): void {
-    // EVENT LISTENERS
-    els.btnOpenVideoModal.addEventListener('click', () =>
-      els.videoModal.classList.remove('hidden'),
-    );
-    els.btnSaveComment.addEventListener('click', () => {
-      if (!saveActiveChapterComment(els.authorCommentInput.value)) {
-        showToast('Select a chapter before saving a comment');
-        return;
-      }
-      void persistCommittedComments().then(
-        ({ recovered, exported, errors }) => {
-          if (errors.length > 0) {
-            showToast(
-              `Comment saved${recovered ? ' for browser recovery' : ''}; ${errors.join('; ')}`,
-            );
-          } else if (exported) {
-            showToast('Comment saved and exported to JSON');
-          } else if (recovered) {
-            showToast(
-              'Comment saved in this browser; export JSON for a portable copy',
-            );
-          } else {
-            showToast('Comment saved, but browser recovery is unavailable');
-          }
-        },
-        (error: unknown) => {
-          showToast(
-            `Comment saved, but persistence failed: ${error instanceof Error ? error.message : String(error)}`,
-          );
-        },
-      );
-    });
+  function initializeCommentEditor(): void {
     els.authorCommentInput.addEventListener('input', () => {
       renderCommentEditor();
       updateTagSuggestions();
@@ -172,33 +147,72 @@ namespace Loci {
       );
       if (option) selectTagSuggestion(option.dataset.tagSuggestion ?? '');
     });
+  }
+
+  function initializeCommentSaving(): void {
+    els.btnSaveComment.addEventListener('click', () => {
+      if (!saveActiveChapterComment(els.authorCommentInput.value)) {
+        showToast('Select a chapter before saving a comment');
+        return;
+      }
+      void persistCommittedComments().then(
+        ({ recovered, exported, errors }) => {
+          if (errors.length > 0) {
+            showToast(
+              `Comment saved${recovered ? ' for browser recovery' : ''}; ${errors.join('; ')}`,
+            );
+          } else if (exported) {
+            showToast('Comment saved and exported to JSON');
+          } else if (recovered) {
+            showToast(
+              'Comment saved in this browser; export JSON for a portable copy',
+            );
+          } else {
+            showToast('Comment saved, but browser recovery is unavailable');
+          }
+        },
+        (error: unknown) => {
+          showToast(
+            `Comment saved, but persistence failed: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        },
+      );
+    });
+  }
+
+  function initializeVideoModal(): void {
+    els.btnOpenVideoModal.addEventListener('click', () =>
+      els.videoModal.classList.remove('hidden'),
+    );
     els.btnCloseVideoModal.addEventListener('click', () =>
       els.videoModal.classList.add('hidden'),
     );
     els.videoModal.addEventListener('click', (e) => {
       if (e.target === els.videoModal) els.videoModal.classList.add('hidden');
     });
+  }
 
-    els.btnPickLocalVideo.addEventListener('click', () => {
+  function initializeVideoSelection(): void {
+    const openVideoPicker = (): void => {
       void chooseVideoFile(els.videoFileInput).catch((error: unknown) => {
         showToast(
           `Could not open video: ${error instanceof Error ? error.message : String(error)}`,
         );
       });
-    });
-    els.btnModalPickFile.addEventListener('click', () => {
-      void chooseVideoFile(els.videoFileInput).catch((error: unknown) => {
-        showToast(
-          `Could not open video: ${error instanceof Error ? error.message : String(error)}`,
-        );
-      });
-    });
+    };
+    els.btnPickLocalVideo.addEventListener('click', openVideoPicker);
+    els.btnModalPickFile.addEventListener('click', openVideoPicker);
     els.videoFileInput.addEventListener('change', (e) => {
       const input = e.currentTarget as HTMLInputElement;
       const file = input.files?.[0];
       input.value = '';
       if (file) loadLocalVideoFile(file);
     });
+    initializeRecentProjectList();
+    initializeVideoDrop();
+  }
+
+  function initializeRecentProjectList(): void {
     els.recentProjectsList.addEventListener('click', (e) => {
       const target = e.target as Element;
       const deleteButton = target.closest<HTMLButtonElement>(
@@ -225,7 +239,9 @@ namespace Loci {
         },
       );
     });
-    // Drag & Drop video loading
+  }
+
+  function initializeVideoDrop(): void {
     ['dragenter', 'dragover'].forEach((evt) => {
       els.videoDropZone.addEventListener(evt, (e) => {
         e.preventDefault();
@@ -241,8 +257,9 @@ namespace Loci {
     els.videoDropZone.addEventListener('drop', (e) => {
       handleVideoDrop(e.dataTransfer?.files?.[0]);
     });
+  }
 
-    // Import / Export
+  function initializeDataImportExport(): void {
     els.btnExportJson.addEventListener('click', exportJson);
     els.btnImportData.addEventListener('click', () => {
       void chooseImportFile(els.dataFileInput).catch((error: unknown) => {
@@ -260,7 +277,9 @@ namespace Loci {
       }
       input.value = '';
     });
-    // Shortcuts modal
+  }
+
+  function initializeShortcutsModal(): void {
     els.btnShortcuts.addEventListener('click', () =>
       els.shortcutsModal.classList.remove('hidden'),
     );
@@ -271,8 +290,9 @@ namespace Loci {
       if (e.target === els.shortcutsModal)
         els.shortcutsModal.classList.add('hidden');
     });
+  }
 
-    // Search & Filter
+  function initializeSearchAndFilters(): void {
     els.searchInput.addEventListener('input', (e) => {
       state.searchQuery = (e.currentTarget as HTMLInputElement).value;
       renderChapters();
@@ -307,8 +327,9 @@ namespace Loci {
         jumpToChapter(chapterId, true);
       }
     });
+  }
 
-    // Playback controls
+  function initializePlaybackControls(): void {
     els.playbackSpeed.addEventListener('change', (e) => {
       setPlaybackSpeed((e.currentTarget as HTMLSelectElement).value);
     });
@@ -318,8 +339,17 @@ namespace Loci {
     // Track video playback to highlight and display the active chapter
     els.videoPlayer.addEventListener('timeupdate', handlePlaybackTimeUpdate);
     els.videoPlayer.addEventListener('ended', handlePlaybackEnded);
+  }
 
-    // Keyboard shortcuts
+  export function initializeApp(): void {
+    initializeCommentEditor();
+    initializeCommentSaving();
+    initializeVideoModal();
+    initializeVideoSelection();
+    initializeDataImportExport();
+    initializeShortcutsModal();
+    initializeSearchAndFilters();
+    initializePlaybackControls();
     document.addEventListener('keydown', handleKeyboardShortcut);
     renderAll();
     void renderRecentProjects().catch((error: unknown) => {
