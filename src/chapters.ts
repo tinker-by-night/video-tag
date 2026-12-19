@@ -12,31 +12,6 @@ namespace ChapterVault {
     }, 2400);
     }
 
-    // Persistence
-    export function saveToStorage(): void {
-    try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.chapters));
-    } catch (err) {
-        console.warn('localStorage save failed:', err);
-    }
-    }
-
-    export function loadFromStorage(): void {
-    try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-            state.chapters = parsed;
-            return;
-        }
-        }
-    } catch (err) {
-        console.warn('localStorage load failed:', err);
-    }
-    state.chapters = [];
-    }
-
     export function sortChapters(): void {
     state.chapters.sort((a, b) => a.timestamp - b.timestamp);
     }
@@ -134,7 +109,7 @@ namespace ChapterVault {
         return;
     }
 
-    const isEdit = true;
+    const isEdit = state.mode === 'edit';
 
     els.chapterList.innerHTML = filtered
         .map((ch) => {
@@ -260,6 +235,24 @@ namespace ChapterVault {
         : 'No chapter';
     }
 
+    export function setMode(mode: 'review' | 'edit'): void {
+    state.mode = mode;
+    const isEdit = mode === 'edit';
+    els.btnToggleMode.textContent = isEdit ? 'Review' : 'Authoring';
+    els.btnAddAtCurrentTime.classList.toggle('hidden', !isEdit);
+    els.activeChapterComment.classList.toggle('hidden', isEdit);
+    if (isEdit) {
+        els.authorFormContainer.classList.remove('hidden');
+        const activeChapter = state.chapters.find((chapter) => chapter.id === state.activeChapterId);
+        if (activeChapter) populateChapterEditor(activeChapter);
+        else resetForm();
+    } else {
+        els.authorFormContainer.classList.add('hidden');
+        resetForm();
+    }
+    renderChapters();
+    }
+
     // Actions
     export function toggleTagFilter(tag: string): void {
     const clean = tag.toLowerCase();
@@ -283,6 +276,10 @@ namespace ChapterVault {
     export function jumpToChapter(chapterId: string, autoPlay = true): void {
     const ch = state.chapters.find((c) => c.id === chapterId);
     if (!ch) return;
+    if (state.mode === 'edit') {
+        startEditingChapter(chapterId);
+        return;
+    }
     state.activeChapterId = ch.id;
     els.currentTimeBadge.textContent = `Chapter ${state.chapters.findIndex((chapter) => chapter.id === ch.id) + 1}`;
     if (!els.videoPlayer.classList.contains('hidden')) {
@@ -353,6 +350,7 @@ namespace ChapterVault {
     const ch = state.chapters.find((c) => c.id === id);
     if (!ch) return;
     state.activeChapterId = ch.id;
+    setMode('edit');
     els.authorFormContainer.classList.remove('hidden');
     updateActiveChapterSpotlight(ch);
     els.inputComment.focus();

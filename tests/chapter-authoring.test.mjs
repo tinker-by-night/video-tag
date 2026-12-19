@@ -86,3 +86,10 @@ test('the chapter comment editor shares the video column and the chapter list st
   assert.equal((appMarkup.match(/<textarea\b/g) || []).length, 1);
   assert.doesNotMatch(appMarkup, /id="inputTags"|Extra tags/);
 });
+
+test('a loaded video exposes Authoring mode and a save-comments editor', () => {
+  assert.match(appMarkup, /id="btnToggleMode"[^>]*>\s*Authoring\s*</);
+  assert.match(appMarkup, /id="btnSaveChapter"[^>]*>\s*Add Chapter\s*</);
+  assert.match(appMarkup, /id="btnCancelEdit"/);
+  assert.match(appMarkup, /id="authorFormContainer" class="hidden/);
+});

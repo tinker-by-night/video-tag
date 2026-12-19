@@ -53,6 +53,10 @@ namespace ChapterVault {
   export function initializeApp(): void {
     // EVENT LISTENERS
     els.btnOpenVideoModal.addEventListener('click', () => els.videoModal.classList.remove('hidden'));
+    els.btnLandingOpenUrl.addEventListener('click', () => els.videoModal.classList.remove('hidden'));
+    els.btnToggleMode.addEventListener('click', () => {
+    setMode(state.mode === 'review' ? 'edit' : 'review');
+    });
     els.btnCloseVideoModal.addEventListener('click', () => els.videoModal.classList.add('hidden'));
     els.videoModal.addEventListener('click', (e) => {
     if (e.target === els.videoModal) els.videoModal.classList.add('hidden');
@@ -65,8 +69,6 @@ namespace ChapterVault {
     if (file) loadLocalVideoFile(file);
     });
     els.btnLoadUrl.addEventListener('click', () => loadDirectVideoUrl(els.directVideoUrl.value));
-
-    els.btnEmptyImportData.addEventListener('click', () => els.dataFileInput.click());
 
     // Drag & Drop video loading
     ['dragenter', 'dragover'].forEach((evt) => {
@@ -95,6 +97,14 @@ namespace ChapterVault {
     const input = e.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
     if (file) handleImportFile(file);
+    input.value = '';
+    });
+    els.sidecarFileInput.addEventListener('change', (e) => {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    const expectedFilename = input.dataset.expectedName;
+    delete input.dataset.expectedName;
+    if (file) handleImportFile(file, expectedFilename);
     input.value = '';
     });
 
@@ -144,7 +154,6 @@ namespace ChapterVault {
         const id = delBtn.dataset.deleteId ?? '';
         state.chapters = state.chapters.filter((c) => c.id !== id);
         if (state.activeChapterId === id) state.activeChapterId = null;
-        saveToStorage();
         renderAll();
         showToast('Chapter deleted');
         return;
@@ -152,7 +161,8 @@ namespace ChapterVault {
     const card = target.closest<HTMLElement>('[data-chapter-id]');
     if (card) {
         const chapterId = card.dataset.chapterId ?? '';
-        jumpToChapter(chapterId, true);
+        if (state.mode === 'edit') startEditingChapter(chapterId);
+        else jumpToChapter(chapterId, true);
     }
     });
 
@@ -226,7 +236,6 @@ namespace ChapterVault {
         showToast('Chapter added');
     }
     if (!updatedChapterId) resetForm();
-    saveToStorage();
     renderAll();
     if (updatedChapterId) startEditingChapter(updatedChapterId);
     });
@@ -265,10 +274,7 @@ namespace ChapterVault {
         jumpRelativeChapter(1);
     }
     });
-    loadFromStorage();
-    if (state.chapters.length > 0) {
-      state.activeChapterId = state.chapters[0].id;
-    }
+    setMode('review');
     renderAll();
   }
 }

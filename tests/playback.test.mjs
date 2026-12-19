@@ -45,14 +45,22 @@ function createPlaybackContext() {
     },
     chapterCountBadge: createElement(),
     btnClearFilters: createElement(),
-    authorFormContainer: createElement(),
+    authorFormContainer: {
+      ...createElement(),
+      classList: {
+        add() { this.hidden = true; },
+        remove() { this.hidden = false; },
+      },
+    },
     btnAddAtCurrentTime: createElement(),
+    btnToggleMode: createElement(),
     editChapterId: { value: '' },
     inputTimestamp: { value: '', required: true },
     inputTitle: { value: '', required: true },
-    inputComment: { value: '' },
-    chapterMetadataFields: { classList: { add() {} } },
-    btnCancelEdit: { classList: { remove() {} } },
+    inputComment: { value: '', focus() {}, setAttribute() {} },
+    tagSuggestions: { innerHTML: '', classList: { add() {} } },
+    chapterMetadataFields: { classList: { add() {}, remove() {} } },
+    btnCancelEdit: { classList: { add() {}, remove() {} } },
     formHeading: createElement(),
     btnSaveChapter: createElement(),
     btnModeEdit: createElement(),
@@ -109,6 +117,17 @@ function createPlaybackContext() {
     'normalizeTag',
     'renderCommentWithClickableTags',
     'renderChapters',
+    'resetForm',
+    'hideTagSuggestions',
+    'populateChapterEditor',
+    'setMode',
+    'startEditingChapter',
+    'updateActiveChapterSpotlight',
+    'updateChapterComment',
+    'jumpToChapter',
+    'jumpRelativeChapter',
+    'handlePlaybackTimeUpdate',
+    'handlePlaybackEnded',
   ]) {
     context[name] = context.ChapterVault[name];
   }
@@ -170,10 +189,13 @@ test('active chapter comment is displayed only in review mode, not alongside the
   const { app, els } = createPlaybackContext();
 
   app.setMode('edit');
+  assert.equal(els.btnToggleMode.textContent, 'Review');
+  assert.equal(els.authorFormContainer.classList.hidden, false);
   assert.equal(els.activeChapterComment.classList.hidden, true);
   assert.equal(els.inputComment.value, 'First note #opening');
 
   app.setMode('review');
+  assert.equal(els.btnToggleMode.textContent, 'Authoring');
   assert.equal(els.activeChapterComment.classList.hidden, false);
 });
 

@@ -1,17 +1,50 @@
 namespace ChapterVault {
+    function setVideoWorkspaceVisible(visible: boolean): void {
+    const method = visible ? 'remove' : 'add';
+    [els.videoHeaderActions, els.videoUtilityBar, els.activeChapterPanel, els.chapterSidebar]
+        .forEach((element) => element.classList[method]('hidden'));
+    }
+
+    export function getSidecarFilename(videoFilename: string): string {
+    const extensionIndex = videoFilename.lastIndexOf('.');
+    const basename = extensionIndex > 0 ? videoFilename.slice(0, extensionIndex) : videoFilename;
+    return `${basename}.json`;
+    }
+
+    function clearVideoChapters(): void {
+    state.chapters = [];
+    state.selectedTags.clear();
+    state.matchMode = 'ANY';
+    state.searchQuery = '';
+    state.activeChapterId = null;
+    resetForm();
+    renderAll();
+    }
+
+    function requestVideoSidecar(videoFilename: string): void {
+    const expectedName = getSidecarFilename(videoFilename);
+    els.sidecarFileInput.dataset.expectedName = expectedName;
+    showToast(`Open ${expectedName} if available; cancel to continue without it`);
+    els.sidecarFileInput.click();
+    }
+
     export function loadLocalVideoFile(file: File): void {
     if (!file) return;
+    clearVideoChapters();
+    setVideoWorkspaceVisible(true);
     if (state.currentVideoUrl && state.currentVideoUrl.startsWith('blob:')) {
         URL.revokeObjectURL(state.currentVideoUrl);
     }
     const url = URL.createObjectURL(file);
     state.currentVideoUrl = url;
+    state.currentVideoName = file.name;
     els.videoPlayer.src = url;
     els.videoPlayer.classList.remove('hidden');
     els.videoEmptyState.classList.add('hidden');
     els.loadedVideoName.textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB • Local)`;
     els.videoModal.classList.add('hidden');
     showToast(`Loaded "${file.name}" locally`);
+    requestVideoSidecar(file.name);
 
     const videoUrl = url;
     void readMp4Chapters(file)
@@ -24,7 +57,6 @@ namespace ChapterVault {
 
         state.chapters = chapters;
         state.activeChapterId = chapters[0].id;
-        saveToStorage();
         renderAll();
         showToast(`Loaded ${chapters.length} embedded chapters`);
         })
@@ -38,16 +70,20 @@ namespace ChapterVault {
     export function loadDirectVideoUrl(url: string): void {
     const clean = (url || '').trim();
     if (!clean) return;
+    clearVideoChapters();
+    setVideoWorkspaceVisible(true);
     if (state.currentVideoUrl && state.currentVideoUrl.startsWith('blob:')) {
         URL.revokeObjectURL(state.currentVideoUrl);
     }
     state.currentVideoUrl = clean;
+    state.currentVideoName = clean.split(/[?#]/, 1)[0].split('/').pop() || 'video';
     els.videoPlayer.src = clean;
     els.videoPlayer.classList.remove('hidden');
     els.videoEmptyState.classList.add('hidden');
     els.loadedVideoName.textContent = `Direct Link: ${clean.slice(0, 48)}${clean.length > 48 ? '...' : ''}`;
     els.videoModal.classList.add('hidden');
     showToast('Loaded video URL');
+    requestVideoSidecar(state.currentVideoName);
     }
 
     // Import / Export
@@ -62,12 +98,15 @@ namespace ChapterVault {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'chapters.json';
+    const filename = state.currentVideoName
+        ? getSidecarFilename(state.currentVideoName)
+        : 'chapters.json';
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast('Exported chapters.json');
+    showToast(`Exported ${filename}`);
     }
 
     function parseCsvLine(line: string): string[] {
@@ -94,8 +133,12 @@ namespace ChapterVault {
     return result;
     }
 
-    export function handleImportFile(file: File): void {
+    export function handleImportFile(file: File, expectedFilename?: string): void {
     if (!file) return;
+    if (expectedFilename && file.name.toLowerCase() !== expectedFilename.toLowerCase()) {
+        showToast(`Choose the matching file: ${expectedFilename}`);
+        return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
         const text = String(reader.result || '');
@@ -138,8 +181,8 @@ namespace ChapterVault {
             }));
             showToast(`Imported ${state.chapters.length} chapters from JSON`);
         }
+        state.activeChapterId = state.chapters[0]?.id ?? null;
         state.selectedTags.clear();
-        saveToStorage();
         renderAll();
         } catch (err) {
         showToast(`Import error: ${err instanceof Error ? err.message : String(err)}`);

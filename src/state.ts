@@ -11,20 +11,22 @@ namespace ChapterVault {
     chapters: Chapter[];
     selectedTags: Set<string>;
     matchMode: 'ANY' | 'ALL';
+    mode: 'review' | 'edit';
     searchQuery: string;
     activeChapterId: string | null;
     currentVideoUrl: string | null;
+    currentVideoName: string | null;
   }
-
-  export const STORAGE_KEY = 'chaptervault_studio_data_v1';
 
   export const state: AppState = {
     chapters: [],
     selectedTags: new Set<string>(),
     matchMode: 'ANY',
+    mode: 'review',
     searchQuery: '',
     activeChapterId: null,
     currentVideoUrl: null,
+    currentVideoName: null,
   };
 
   function getElement<T extends HTMLElement>(id: string): T {
@@ -42,6 +44,8 @@ namespace ChapterVault {
     loadedVideoName: getElement('loadedVideoName'),
     videoFileInput: getElement<HTMLInputElement>('videoFileInput'),
     dataFileInput: getElement<HTMLInputElement>('dataFileInput'),
+    sidecarFileInput: getElement<HTMLInputElement>('sidecarFileInput'),
+    videoHeaderActions: getElement('videoHeaderActions'),
     authorFormContainer: getElement('authorFormContainer'),
     chapterForm: getElement<HTMLFormElement>('chapterForm'),
     formHeading: getElement('formHeading'),
@@ -67,19 +71,22 @@ namespace ChapterVault {
     activeChapterTitle: getElement('activeChapterTitle'),
     activeChapterComment: getElement('activeChapterComment'),
     activeChapterPanel: getElement('activeChapterPanel'),
+    videoUtilityBar: getElement('videoUtilityBar'),
+    chapterSidebar: getElement('chapterSidebar'),
     currentTimeBadge: getElement('currentTimeBadge'),
     playbackSpeed: getElement<HTMLSelectElement>('playbackSpeed'),
     playThroughChaptersToggle: getElement<HTMLInputElement>('playThroughChaptersToggle'),
     btnPrevChapter: getElement<HTMLButtonElement>('btnPrevChapter'),
     btnNextChapter: getElement<HTMLButtonElement>('btnNextChapter'),
     btnOpenVideoModal: getElement<HTMLButtonElement>('btnOpenVideoModal'),
+    btnLandingOpenUrl: getElement<HTMLButtonElement>('btnLandingOpenUrl'),
+    btnToggleMode: getElement<HTMLButtonElement>('btnToggleMode'),
     btnCloseVideoModal: getElement<HTMLButtonElement>('btnCloseVideoModal'),
     videoModal: getElement('videoModal'),
     btnModalPickFile: getElement<HTMLButtonElement>('btnModalPickFile'),
     btnPickLocalVideo: getElement<HTMLButtonElement>('btnPickLocalVideo'),
     directVideoUrl: getElement<HTMLInputElement>('directVideoUrl'),
     btnLoadUrl: getElement<HTMLButtonElement>('btnLoadUrl'),
-    btnEmptyImportData: getElement<HTMLButtonElement>('btnEmptyImportData'),
     btnExportJson: getElement<HTMLButtonElement>('btnExportJson'),
     btnImportData: getElement<HTMLButtonElement>('btnImportData'),
     btnShortcuts: getElement<HTMLButtonElement>('btnShortcuts'),

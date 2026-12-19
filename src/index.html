@@ -152,24 +152,27 @@
     </div>
 
     <!-- Center / Right Controls -->
-    <div class="flex items-center gap-2 flex-wrap">
+    <div id="videoHeaderActions" class="hidden flex items-center gap-2 flex-wrap">
       <!-- Data Actions: Import / Export -->
       <div class="flex items-center gap-1.5">
-        <button id="btnOpenVideoModal" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-studio-800 hover:bg-studio-700 text-slate-200 border border-studio-700 transition flex items-center gap-1.5" title="Load a local video file or private direct URL">
+      <button id="btnToggleMode" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600 hover:bg-indigo-500 text-white border border-indigo-500 transition">
+        Authoring
+      </button>
+      <button id="btnOpenVideoModal" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-studio-800 hover:bg-studio-700 text-slate-200 border border-studio-700 transition flex items-center gap-1.5" title="Load a local video file or private direct URL">
           <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
           </svg>
           <span class="hidden md:inline">Load Video</span>
         </button>
 
-        <button id="btnImportData" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-studio-800 hover:bg-studio-700 text-slate-200 border border-studio-700 transition flex items-center gap-1.5" title="Import chapters.json or CSV">
+        <button id="btnImportData" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-studio-800 hover:bg-studio-700 text-slate-200 border border-studio-700 transition flex items-center gap-1.5" title="Import a chapter JSON file or CSV">
           <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
           </svg>
           <span class="hidden sm:inline">Import</span>
         </button>
 
-        <button id="btnExportJson" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-studio-800 hover:bg-studio-700 text-slate-200 border border-studio-700 transition flex items-center gap-1.5" title="Export chapters.json to place alongside your video">
+        <button id="btnExportJson" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-studio-800 hover:bg-studio-700 text-slate-200 border border-studio-700 transition flex items-center gap-1.5" title="Export a JSON sidecar to place alongside your video">
           <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
           </svg>
@@ -188,6 +191,7 @@
   <!-- Hidden file inputs -->
   <input id="videoFileInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" class="hidden" />
   <input id="dataFileInput" type="file" accept=".json,.csv,application/json,text/csv" class="hidden" />
+  <input id="sidecarFileInput" type="file" accept=".json,application/json" class="hidden" />
 
   <!-- MAIN WORKSPACE -->
   <main class="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
@@ -214,12 +218,12 @@
               </svg>
               Choose Local Video
             </button>
-            <button id="btnEmptyImportData" type="button" class="px-4 py-2 rounded-lg bg-studio-800 hover:bg-studio-700 text-slate-200 border border-studio-600 text-xs sm:text-sm font-medium transition">
-              Import Chapters
+            <button id="btnLandingOpenUrl" type="button" class="px-4 py-2 rounded-lg bg-studio-800 hover:bg-studio-700 text-slate-200 border border-studio-600 text-xs sm:text-sm font-medium transition">
+              Use a Video Link
             </button>
           </div>
           <p class="text-[11px] text-slate-500 mt-4">
-            Keep your video and <code class="font-mono text-slate-300 bg-studio-800 px-1 py-0.5 rounded">chapters.json</code> together in a private Google Drive / Dropbox folder.
+            Keep your video and matching <code class="font-mono text-slate-300 bg-studio-800 px-1 py-0.5 rounded">video-name.json</code> together in a private Google Drive / Dropbox folder.
           </p>
         </div>
 
@@ -228,7 +232,7 @@
       </div>
 
       <!-- Playback & Chapter Utility Bar -->
-      <div class="shrink-0 bg-studio-900 border-b border-studio-800 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div id="videoUtilityBar" class="hidden shrink-0 bg-studio-900 border-b border-studio-800 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <button id="btnPrevChapter" type="button" class="px-2.5 py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 text-slate-200 text-xs font-medium border border-studio-700 transition flex items-center gap-1" title="Previous chapter ([)">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
@@ -262,7 +266,7 @@
       </div>
 
       <!-- Current Chapter Spotlight Card -->
-      <div id="activeChapterPanel" class="shrink-0 bg-studio-900/70 px-4 sm:px-5 py-3.5 min-h-[96px]">
+      <div id="activeChapterPanel" class="hidden shrink-0 bg-studio-900/70 px-4 sm:px-5 py-3.5 min-h-[96px]">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2 mb-1">
@@ -318,7 +322,7 @@
     </section>
 
     <!-- RIGHT COLUMN: Chapter Sidebar and Tag Filters -->
-    <aside class="w-full md:w-[360px] xl:w-[420px] shrink-0 bg-studio-900 border-t md:border-t-0 md:border-l border-studio-700/80 flex flex-col max-h-[48vh] md:max-h-full overflow-hidden">
+    <aside id="chapterSidebar" class="hidden w-full md:w-[360px] xl:w-[420px] shrink-0 bg-studio-900 border-t md:border-t-0 md:border-l border-studio-700/80 flex flex-col max-h-[48vh] md:max-h-full overflow-hidden">
 
       <!-- Sidebar Header: Search + Filter Stats -->
       <div class="shrink-0 p-3 border-b border-studio-800 space-y-2.5 bg-studio-900">
