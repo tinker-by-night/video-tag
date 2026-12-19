@@ -12,10 +12,6 @@ const tagsSource = await readFile(
   new URL('../src/tags.ts', import.meta.url),
   'utf8',
 );
-const stateSource = await readFile(
-  new URL('../src/state.ts', import.meta.url),
-  'utf8',
-);
 const chaptersSource = await readFile(
   new URL('../src/chapters.ts', import.meta.url),
   'utf8',
@@ -33,7 +29,7 @@ const appMarkup = await readFile(
   'utf8',
 );
 
-function createMediaContext({ indexedDB } = {}) {
+function createMediaContext({ indexedDB, storage = new Map() } = {}) {
   const hiddenStates = new Map();
   const createdUrls = new Map();
   const anchors = [];
@@ -69,6 +65,9 @@ function createMediaContext({ indexedDB } = {}) {
     currentVideoUrl: null,
     currentVideoName: null,
     currentVideoHandle: null,
+    currentSidecarHandle: null,
+    currentVideoStorageKey: null,
+    recoveredChapters: null,
   };
   const els = {
     videoFileInput: clickedVideoInput,
@@ -95,6 +94,14 @@ function createMediaContext({ indexedDB } = {}) {
     els,
     window,
     indexedDB,
+    localStorage: {
+      getItem(key) {
+        return storage.get(key) ?? null;
+      },
+      setItem(key, value) {
+        storage.set(key, value);
+      },
+    },
     crypto: { randomUUID: () => 'recent-id' },
     DOMException,
     Blob,
@@ -611,7 +618,7 @@ test('a recent project is opened from its single landing-page list action', () =
   assert.match(projectsSource, /await openRecentProjectFiles\(project/);
   assert.match(
     projectsSource,
-    /loadLocalVideoFile\(video, project\.videoHandle\)/,
+    /loadLocalVideoFile\(video,\s*project\.videoHandle,\s*project\.sidecarHandle\)/,
   );
   assert.match(projectsSource, /handleImportFile\(/);
   assert.match(projectsSource, /project\.sidecarName\s*\?\?\s*sidecar\.name/);
@@ -648,8 +655,64 @@ test('a recent project can be deleted without opening it', async () => {
   );
 });
 
-test('chapters are not restored from browser storage on app startup', () => {
-  assert.doesNotMatch(chaptersSource, /localStorage/);
-  assert.doesNotMatch(mainSource, /loadFromStorage/);
-  assert.doesNotMatch(stateSource, /STORAGE_KEY/);
+test('committed comments are recovered when the same video is reopened', async () => {
+  const storage = new Map();
+  const first = createMediaContext({ storage });
+  first.app.loadLocalVideoFile({
+    name: 'review.mp4',
+    size: 1024,
+    lastModified: 123,
+  });
+  first.app.state.chapters = [
+    {
+      id: 'opening',
+      timestamp: 0,
+      title: 'Opening',
+      comment: 'Recovered comment',
+      tags: ['#opening'],
+    },
+  ];
+
+  const result = await first.app.persistCommittedComments();
+  assert.equal(result.recovered, true);
+
+  const second = createMediaContext({ storage });
+  second.app.loadLocalVideoFile({
+    name: 'review.mp4',
+    size: 1024,
+    lastModified: 123,
+  });
+  assert.equal(second.app.state.chapters[0].comment, 'Recovered comment');
+});
+
+test('committing comments writes the selected sidecar after permission is granted', async () => {
+  const { app } = createMediaContext();
+  const writes = [];
+  app.state.chapters = [
+    {
+      id: 'opening',
+      timestamp: 0,
+      title: 'Opening',
+      comment: 'Saved comment',
+      tags: [],
+    },
+  ];
+  app.state.currentSidecarHandle = {
+    name: 'review.json',
+    async requestPermission() {
+      return 'granted';
+    },
+    async createWritable() {
+      return {
+        async write(contents) {
+          writes.push(JSON.parse(contents));
+        },
+        async close() {},
+      };
+    },
+  };
+
+  const result = await app.persistCommittedComments();
+  assert.equal(result.exported, true);
+  assert.equal(writes[0].chapters[0].comment, 'Saved comment');
 });

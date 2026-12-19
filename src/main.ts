@@ -117,7 +117,28 @@ namespace Loci {
         showToast('Select a chapter before saving a comment');
         return;
       }
-      showToast('Chapter comment saved');
+      void persistCommittedComments().then(
+        ({ recovered, exported, errors }) => {
+          if (errors.length > 0) {
+            showToast(
+              `Comment saved${recovered ? ' for browser recovery' : ''}; ${errors.join('; ')}`,
+            );
+          } else if (exported) {
+            showToast('Comment saved and exported to JSON');
+          } else if (recovered) {
+            showToast(
+              'Comment saved in this browser; export JSON for a portable copy',
+            );
+          } else {
+            showToast('Comment saved, but browser recovery is unavailable');
+          }
+        },
+        (error: unknown) => {
+          showToast(
+            `Comment saved, but persistence failed: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        },
+      );
     });
     els.authorCommentInput.addEventListener('input', () => {
       renderCommentEditor();
@@ -233,7 +254,10 @@ namespace Loci {
     els.dataFileInput.addEventListener('change', (e) => {
       const input = e.currentTarget as HTMLInputElement;
       const file = input.files?.[0];
-      if (file) void handleImportFile(file);
+      if (file) {
+        state.currentSidecarHandle = null;
+        void handleImportFile(file);
+      }
       input.value = '';
     });
     // Shortcuts modal

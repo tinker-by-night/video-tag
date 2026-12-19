@@ -16,6 +16,9 @@ namespace Loci {
     currentVideoUrl: string | null;
     currentVideoName: string | null;
     currentVideoHandle: PersistentFileHandle | null;
+    currentSidecarHandle: PersistentFileHandle | null;
+    currentVideoStorageKey: string | null;
+    recoveredChapters: Chapter[] | null;
   }
 
   export const state: AppState = {
@@ -27,6 +30,9 @@ namespace Loci {
     currentVideoUrl: null,
     currentVideoName: null,
     currentVideoHandle: null,
+    currentSidecarHandle: null,
+    currentVideoStorageKey: null,
+    recoveredChapters: null,
   };
 
   function getElement<T extends HTMLElement>(id: string): T {

@@ -231,14 +231,16 @@ namespace Loci {
     if (!project) throw new Error('This recent project is no longer available');
 
     await restoreRecentProject(project, async (video, sidecar) => {
-      loadLocalVideoFile(video, project.videoHandle);
+      loadLocalVideoFile(video, project.videoHandle, project.sidecarHandle);
       if (sidecar) {
         const imported = await handleImportFile(
           sidecar,
           project.sidecarName ?? sidecar.name,
         );
-        if (!imported)
+        if (!imported) {
+          state.currentSidecarHandle = null;
           throw new Error(`Could not load comments from ${sidecar.name}`);
+        }
       }
     });
   }
@@ -284,8 +286,11 @@ namespace Loci {
       if (!handle) return;
 
       const imported = await handleImportFile(await handle.getFile());
-      if (imported && state.currentVideoHandle) {
-        await rememberRecentProject(state.currentVideoHandle, handle);
+      if (imported) {
+        state.currentSidecarHandle = handle;
+        if (state.currentVideoHandle) {
+          await rememberRecentProject(state.currentVideoHandle, handle);
+        }
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -400,10 +405,11 @@ namespace Loci {
         return;
       }
 
-      loadLocalVideoFile(videoFile, videoHandle);
+      loadLocalVideoFile(videoFile, videoHandle, sidecarHandle);
       const sidecarFile = await sidecarHandle.getFile();
       const imported = await handleImportFile(sidecarFile, sidecarHandle.name);
       if (!imported) {
+        state.currentSidecarHandle = null;
         await rememberRecentProject(videoHandle, null);
         return;
       }
