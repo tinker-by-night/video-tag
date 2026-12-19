@@ -52,9 +52,6 @@ namespace ChapterVault {
 
   export function initializeApp(): void {
     // EVENT LISTENERS
-    els.btnModeReview.addEventListener('click', () => setMode('review'));
-    els.btnModeEdit.addEventListener('click', () => setMode('edit'));
-
     els.btnOpenVideoModal.addEventListener('click', () => els.videoModal.classList.remove('hidden'));
     els.btnCloseVideoModal.addEventListener('click', () => els.videoModal.classList.add('hidden'));
     els.videoModal.addEventListener('click', (e) => {
@@ -155,8 +152,7 @@ namespace ChapterVault {
     const card = target.closest<HTMLElement>('[data-chapter-id]');
     if (card) {
         const chapterId = card.dataset.chapterId ?? '';
-        jumpToChapter(chapterId, state.mode === 'review');
-        if (state.mode === 'edit') startEditingChapter(chapterId);
+        jumpToChapter(chapterId, true);
     }
     });
 
@@ -166,13 +162,14 @@ namespace ChapterVault {
     if (tagBtn) toggleTagFilter(tagBtn.dataset.inlineTag ?? '');
     });
 
-    // Author Form
+    // Chapter Editor
     els.btnUseCurrentTime.addEventListener('click', () => {
     const t = els.videoPlayer.currentTime || 0;
     els.inputTimestamp.value = formatTime(t);
     });
     els.btnAddAtCurrentTime.addEventListener('click', () => {
     resetForm();
+    els.authorFormContainer.classList.remove('hidden');
     els.inputTimestamp.value = formatTime(els.videoPlayer.currentTime || 0);
     els.inputTitle.focus();
     });

@@ -35,17 +35,17 @@ namespace ChapterVault {
     const prefix = (tag || '')[0];
     if (prefix === '@') {
         return isActive
-        ? 'bg-emerald-500/30 text-emerald-200 border-emerald-400/70 ring-1 ring-emerald-500/40'
-        : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/30';
+        ? 'bg-emerald-100 text-emerald-900 border-emerald-500 ring-1 ring-emerald-500/40'
+        : 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100';
     }
     if (prefix === '/') {
         return isActive
-        ? 'bg-amber-500/30 text-amber-200 border-amber-400/70 ring-1 ring-amber-500/40'
-        : 'bg-amber-500/20 text-amber-300 border-amber-500/30 hover:bg-amber-500/30';
+        ? 'bg-amber-100 text-amber-950 border-amber-500 ring-1 ring-amber-500/40'
+        : 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100';
     }
     return isActive
-        ? 'bg-indigo-500/30 text-indigo-200 border-indigo-400/70 ring-1 ring-indigo-500/40'
-        : 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30 hover:bg-indigo-500/30';
+        ? 'bg-indigo-100 text-indigo-900 border-indigo-500 ring-1 ring-indigo-500/40'
+        : 'bg-indigo-50 text-indigo-800 border-indigo-300 hover:bg-indigo-100';
     }
 
     // URL-safe extraction of #, @, and / tags from comment + extra tags input

@@ -7,11 +7,8 @@ namespace ChapterVault {
     tags: string[];
   }
 
-  export type AppMode = 'review' | 'edit';
-
   interface AppState {
     chapters: Chapter[];
-    mode: AppMode;
     selectedTags: Set<string>;
     matchMode: 'ANY' | 'ALL';
     searchQuery: string;
@@ -23,7 +20,6 @@ namespace ChapterVault {
 
   export const state: AppState = {
     chapters: [],
-    mode: 'review',
     selectedTags: new Set<string>(),
     matchMode: 'ANY',
     searchQuery: '',
@@ -46,8 +42,6 @@ namespace ChapterVault {
     loadedVideoName: getElement('loadedVideoName'),
     videoFileInput: getElement<HTMLInputElement>('videoFileInput'),
     dataFileInput: getElement<HTMLInputElement>('dataFileInput'),
-    btnModeReview: getElement<HTMLButtonElement>('btnModeReview'),
-    btnModeEdit: getElement<HTMLButtonElement>('btnModeEdit'),
     authorFormContainer: getElement('authorFormContainer'),
     chapterForm: getElement<HTMLFormElement>('chapterForm'),
     formHeading: getElement('formHeading'),

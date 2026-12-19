@@ -21,6 +21,7 @@ function createPlaybackContext() {
     chapters: [
       { id: 'ch-1', timestamp: 0, title: 'Opening', comment: 'First note #opening', tags: ['#opening'] },
       { id: 'ch-2', timestamp: 10, title: 'Finale', comment: 'Second note #finale', tags: ['#finale'] },
+      { id: 'ch-3', timestamp: 20, title: 'Credits', comment: 'Third note #credits', tags: ['#credits'] },
     ],
     mode: 'review',
     selectedTags: new Set(),
@@ -65,10 +66,14 @@ function createPlaybackContext() {
     videoPlayer: {
       currentTime: 0,
       playCalls: 0,
+      pauseCalls: 0,
       classList: { contains: () => false },
       play() {
         this.playCalls += 1;
         return Promise.resolve();
+      },
+      pause() {
+        this.pauseCalls += 1;
       },
     },
     playThroughChaptersToggle: { checked: true },
@@ -155,7 +160,7 @@ test('chapter sidebar shows comment tags only once', () => {
   app.updateActiveChapterSpotlight(app.state.chapters[0]);
 
   assert.match(els.chapterList.innerHTML, /First note/);
-  assert.equal((els.chapterList.innerHTML.match(/data-inline-tag=/g) || []).length, 2);
+  assert.equal((els.chapterList.innerHTML.match(/data-inline-tag=/g) || []).length, 3);
   assert.doesNotMatch(els.chapterList.innerHTML, /flex flex-wrap gap-1 mt-2/);
   assert.equal((els.activeChapterComment.innerHTML.match(/data-inline-tag=/g) || []).length, 1);
   assert.doesNotMatch(appMarkup, /id="activeChapterTags"/);
@@ -198,5 +203,23 @@ test('disabling play-through loops the active chapter, and enabling it advances 
   assert.equal(els.videoPlayer.playCalls, 1);
   assert.match(appMarkup, /id="playThroughChaptersToggle"/);
   assert.match(appMarkup, /Play through chapters/);
-  assert.match(appMarkup, /When off, playback repeats the current chapter.*When on, playback continues through all chapters/);
+  assert.match(appMarkup, /When off, playback repeats the current chapter.*When on, playback continues through chapters matching the current filters/);
+});
+
+test('play-through skips chapters excluded by the current filters', () => {
+  const { app, els } = createPlaybackContext();
+  app.state.selectedTags.add('#credits');
+  els.videoPlayer.currentTime = 12;
+
+  app.handlePlaybackTimeUpdate();
+
+  assert.equal(els.videoPlayer.currentTime, 20);
+  assert.equal(els.videoPlayer.pauseCalls, 0);
+
+  const noLaterMatch = createPlaybackContext();
+  noLaterMatch.app.state.selectedTags.add('#opening');
+  noLaterMatch.els.videoPlayer.currentTime = 12;
+  noLaterMatch.app.handlePlaybackTimeUpdate();
+
+  assert.equal(noLaterMatch.els.videoPlayer.pauseCalls, 1);
 });

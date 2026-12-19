@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" class="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -56,9 +56,77 @@
       border-color: #10b981 !important;
       background-color: rgba(16, 185, 129, 0.08) !important;
     }
+
+    /* Single light workspace for review and authoring. */
+    body.mode-light {
+      background: #f4f7fb !important;
+      color: #1e293b !important;
+    }
+    body.mode-light .bg-studio-950 { background-color: #f8fafc !important; }
+    body.mode-light .bg-studio-900 { background-color: #ffffff !important; }
+    body.mode-light .bg-studio-850 { background-color: #f1f5f9 !important; }
+    body.mode-light .bg-studio-800 { background-color: #e8edf5 !important; }
+    body.mode-light .bg-studio-700 { background-color: #cbd5e1 !important; }
+    body.mode-light .bg-studio-600 { background-color: #94a3b8 !important; }
+    body.mode-light .bg-studio-900\/70 { background-color: rgba(255, 255, 255, 0.92) !important; }
+    body.mode-light .bg-studio-900\/90 { background-color: rgba(255, 255, 255, 0.96) !important; }
+    body.mode-light .bg-studio-950\/50 { background-color: rgba(241, 245, 249, 0.72) !important; }
+    body.mode-light .text-white { color: #0f172a !important; }
+    body.mode-light .text-slate-100,
+    body.mode-light .text-slate-200,
+    body.mode-light .text-slate-300 { color: #334155 !important; }
+    body.mode-light .text-slate-400,
+    body.mode-light .text-slate-500 { color: #64748b !important; }
+    body.mode-light .text-indigo-200,
+    body.mode-light .text-indigo-300,
+    body.mode-light .text-indigo-400 { color: #4338ca !important; }
+    body.mode-light .text-emerald-200,
+    body.mode-light .text-emerald-300,
+    body.mode-light .text-emerald-400 { color: #047857 !important; }
+    body.mode-light .text-amber-200,
+    body.mode-light .text-amber-300,
+    body.mode-light .text-amber-400 { color: #92400e !important; }
+    body.mode-light .text-rose-400 { color: #be123c !important; }
+    body.mode-light .bg-indigo-600.text-white,
+    body.mode-light .bg-indigo-500.text-white,
+    body.mode-light .bg-emerald-600.text-white,
+    body.mode-light .bg-emerald-500.text-white,
+    body.mode-light .bg-amber-600.text-white,
+    body.mode-light .bg-rose-600.text-white,
+    body.mode-light .bg-gradient-to-br.text-white,
+    body.mode-light .bg-gradient-to-br .text-white { color: #ffffff !important; }
+    body.mode-light .border-studio-800,
+    body.mode-light .border-studio-700,
+    body.mode-light .border-studio-700\/80,
+    body.mode-light .border-studio-600 { border-color: #cbd5e1 !important; }
+    body.mode-light #videoEmptyState {
+      background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(248,250,252,.96)) !important;
+    }
+    body.mode-light #activeChapterPanel { box-shadow: inset 3px 0 0 #6366f1; }
+    body.mode-light #chapterList { background: #f1f5f9 !important; }
+    body.mode-light #videoDropZone,
+    body.mode-light #videoPlayer {
+      background-color: #eef2f7 !important;
+    }
+    body.mode-light .chapter-card {
+      background: #ffffff !important;
+      border-color: #dbe3ee !important;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    body.mode-light .chapter-card:hover {
+      border-color: #a5b4fc !important;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.08);
+    }
+    body.mode-light .chapter-card.chapter-active {
+      border-color: #6366f1 !important;
+      background: linear-gradient(90deg, #eef2ff 0%, #ffffff 100%) !important;
+      box-shadow: 0 3px 12px rgba(99, 102, 241, 0.12);
+    }
+    body.mode-light ::-webkit-scrollbar-track { background: #eef2f7; }
+    body.mode-light ::-webkit-scrollbar-thumb { background: #cbd5e1; }
   </style>
 </head>
-<body class="bg-studio-950 text-slate-100 font-sans antialiased h-screen overflow-hidden flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+<body class="mode-light bg-studio-950 text-slate-100 font-sans antialiased h-screen overflow-hidden flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
 
   <!-- TOP NAVIGATION / STUDIO HEADER -->
   <header class="shrink-0 bg-studio-900 border-b border-studio-700/80 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20">
@@ -85,23 +153,6 @@
 
     <!-- Center / Right Controls -->
     <div class="flex items-center gap-2 flex-wrap">
-      <!-- Mode Toggle: Review vs Author -->
-      <div class="inline-flex bg-studio-950 p-0.5 rounded-lg border border-studio-700/80" role="group" aria-label="App mode">
-        <button id="btnModeReview" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-          </svg>
-          Review
-        </button>
-        <button id="btnModeEdit" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 text-slate-400 hover:text-slate-100">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-          </svg>
-          Author / Edit
-        </button>
-      </div>
-
       <!-- Data Actions: Import / Export -->
       <div class="flex items-center gap-1.5">
         <button id="btnOpenVideoModal" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-studio-800 hover:bg-studio-700 text-slate-200 border border-studio-700 transition flex items-center gap-1.5" title="Load a local video file or private direct URL">
@@ -203,7 +254,7 @@
             <option value="2">2×</option>
           </select>
 
-          <label for="playThroughChaptersToggle" title="When off, playback repeats the current chapter. When on, playback continues through all chapters." class="inline-flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer ml-1 select-none">
+          <label for="playThroughChaptersToggle" title="When off, playback repeats the current chapter. When on, playback continues through chapters matching the current filters." class="inline-flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer ml-1 select-none">
             <input id="playThroughChaptersToggle" type="checkbox" checked class="rounded bg-studio-800 border-studio-600 text-indigo-500 focus:ring-indigo-500/40" />
             Play through chapters
           </label>
@@ -223,13 +274,13 @@
               Choose a chapter from the side list to review its comments, or click a tag to filter chapters.
             </p>
           </div>
-          <button id="btnAddAtCurrentTime" type="button" class="hidden shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-medium transition">
+          <button id="btnAddAtCurrentTime" type="button" class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-700 border border-emerald-500/30 text-xs font-medium transition">
             + Add Here
           </button>
         </div>
       </div>
 
-      <!-- Author Mode: Edit the selected chapter's comments -->
+      <!-- Chapter editor -->
       <div id="authorFormContainer" class="hidden shrink-0 max-h-[34vh] overflow-y-auto p-3 bg-studio-850 border-t border-studio-700/80">
         <div class="flex items-center justify-between mb-2">
           <span id="formHeading" class="text-xs font-semibold text-emerald-400">+ Add New Chapter</span>
@@ -266,7 +317,7 @@
       </div>
     </section>
 
-    <!-- RIGHT COLUMN: Chapter Sidebar, Tag Filter & Author Editor -->
+    <!-- RIGHT COLUMN: Chapter Sidebar and Tag Filters -->
     <aside class="w-full md:w-[360px] xl:w-[420px] shrink-0 bg-studio-900 border-t md:border-t-0 md:border-l border-studio-700/80 flex flex-col max-h-[48vh] md:max-h-full overflow-hidden">
 
       <!-- Sidebar Header: Search + Filter Stats -->

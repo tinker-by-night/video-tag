@@ -119,7 +119,7 @@ namespace ChapterVault {
             </div>
             <p class="text-xs font-semibold text-slate-200">No chapters yet</p>
             <p class="text-[11px] text-slate-400 leading-relaxed max-w-[260px] mx-auto">
-                Load a video and switch to <span class="text-emerald-400 font-medium">Author / Edit</span> mode to add your first chapter, or import an existing <code class="font-mono text-slate-300">chapters.json</code> / CSV file.
+                Load a video to add your first chapter, or import an existing <code class="font-mono text-slate-300">chapters.json</code> / CSV file.
             </p>
             </div>`;
         } else {
@@ -134,7 +134,7 @@ namespace ChapterVault {
         return;
     }
 
-    const isEdit = state.mode === 'edit';
+    const isEdit = true;
 
     els.chapterList.innerHTML = filtered
         .map((ch) => {
@@ -200,6 +200,21 @@ namespace ChapterVault {
         }
     }
 
+    const hasFilters = state.selectedTags.size > 0 || state.searchQuery.trim().length > 0;
+    if (els.playThroughChaptersToggle.checked && hasFilters && current) {
+        const currentChapterId = current.id;
+        const filtered = getFilteredChapters();
+        if (!filtered.some((chapter) => chapter.id === currentChapterId)) {
+            const nextChapter = filtered.find((chapter) => chapter.timestamp > time);
+            if (nextChapter) {
+                els.videoPlayer.currentTime = nextChapter.timestamp;
+            } else {
+                els.videoPlayer.pause();
+            }
+            return;
+        }
+    }
+
     if (current && current.id !== state.activeChapterId && !els.playThroughChaptersToggle.checked) {
         const activeChapter = state.chapters.find((chapter) => chapter.id === state.activeChapterId);
         if (activeChapter) {
@@ -216,7 +231,6 @@ namespace ChapterVault {
         state.activeChapterId = current.id;
         renderChapters();
         updateActiveChapterSpotlight(current);
-        if (state.mode === 'edit') populateChapterEditor(current);
 
         const cardEl = els.chapterList.querySelector(`[data-chapter-id="${current.id}"]`);
         if (cardEl) {
@@ -277,7 +291,6 @@ namespace ChapterVault {
     }
     renderChapters();
     updateActiveChapterSpotlight(ch);
-    if (state.mode === 'edit') populateChapterEditor(ch);
     }
 
     export function jumpRelativeChapter(delta: number): void {
@@ -287,29 +300,6 @@ namespace ChapterVault {
     let targetIdx = idx === -1 ? 0 : idx + delta;
     targetIdx = Math.max(0, Math.min(list.length - 1, targetIdx));
     jumpToChapter(list[targetIdx].id, true);
-    }
-
-    export function setMode(mode: AppMode): void {
-    state.mode = mode;
-    const isEdit = mode === 'edit';
-    els.authorFormContainer.classList.toggle('hidden', !isEdit);
-    els.activeChapterComment.classList.toggle('hidden', isEdit);
-    els.btnAddAtCurrentTime.classList.toggle('hidden', !isEdit);
-    if (isEdit) {
-        const active = state.chapters.find((chapter) => chapter.id === state.activeChapterId);
-        if (active) populateChapterEditor(active);
-        else resetForm();
-    }
-
-    els.btnModeEdit.className = isEdit
-        ? 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 bg-emerald-600 text-white shadow-sm'
-        : 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 text-slate-400 hover:text-slate-100';
-
-    els.btnModeReview.className = !isEdit
-        ? 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm'
-        : 'px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 text-slate-400 hover:text-slate-100';
-
-    renderChapters();
     }
 
     function populateChapterEditor(chapter: Chapter): void {
@@ -363,7 +353,7 @@ namespace ChapterVault {
     const ch = state.chapters.find((c) => c.id === id);
     if (!ch) return;
     state.activeChapterId = ch.id;
-    setMode('edit');
+    els.authorFormContainer.classList.remove('hidden');
     updateActiveChapterSpotlight(ch);
     els.inputComment.focus();
     }
