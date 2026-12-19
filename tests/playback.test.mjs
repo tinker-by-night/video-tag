@@ -37,10 +37,6 @@ function createPlaybackContext() {
   const scrolledCards = [];
   const els = {
     currentTimeBadge: createElement(),
-    activeChapterNum: createElement(),
-    activeChapterTime: createElement(),
-    activeChapterTitle: createElement(),
-    activeChapterComment: createElement(),
     authorCommentEditor: createElement(),
     authorCommentInput: { value: '', innerHTML: '', textContent: '', selectionStart: 0 },
     chapterCountBadge: createElement(),
@@ -108,8 +104,9 @@ function createPlaybackContext() {
     'renderEditableComment',
     'renderChapters',
     'saveActiveChapterComment',
+    'isEditableKeyboardTarget',
     'updatePlayThroughForUnsavedComment',
-    'updateActiveChapterSpotlight',
+    'updateChapterCommentEditor',
     'jumpToChapter',
     'jumpRelativeChapter',
     'handlePlaybackTimeUpdate',
@@ -121,15 +118,14 @@ function createPlaybackContext() {
   return { app: context.ChapterVault, els, scrolledCards };
 }
 
-test('playback chapter transitions update the active chapter comment', () => {
+test('playback chapter transitions update the active chapter and its sidebar comment', () => {
   const { app, els, scrolledCards } = createPlaybackContext();
   els.videoPlayer.currentTime = 12;
 
   app.handlePlaybackTimeUpdate();
 
   assert.equal(app.state.activeChapterId, 'ch-2');
-  assert.equal(els.activeChapterTitle.textContent, 'Finale');
-  assert.match(els.activeChapterComment.innerHTML, /Second note/);
+  assert.match(els.chapterList.innerHTML, /Second note/);
   assert.equal(els.currentTimeBadge.textContent, 'Chapter 2');
   assert.equal(scrolledCards.length, 1);
 });
@@ -143,17 +139,15 @@ test('Next selects the next chapter for review', () => {
   assert.equal(els.videoPlayer.currentTime, 10);
 });
 
-test('chapter sidebar shows comment tags only once', () => {
+test('chapter sidebar shows chapter comments and tags without a duplicate spotlight', () => {
   const { app, els } = createPlaybackContext();
 
   app.renderChapters();
-  app.updateActiveChapterSpotlight(app.state.chapters[0]);
 
   assert.match(els.chapterList.innerHTML, /First note/);
   assert.equal((els.chapterList.innerHTML.match(/data-inline-tag=/g) || []).length, 3);
   assert.doesNotMatch(els.chapterList.innerHTML, /flex flex-wrap gap-1 mt-2/);
-  assert.equal((els.activeChapterComment.innerHTML.match(/data-inline-tag=/g) || []).length, 1);
-  assert.doesNotMatch(appMarkup, /id="activeChapterTags"/);
+  assert.doesNotMatch(appMarkup, /id="activeChapterPanel"|id="activeChapterTitle"|id="activeChapterComment"/);
 });
 
 test('chapter cards do not expose chapter creation or deletion controls', () => {
@@ -198,12 +192,22 @@ test('comment editing is always available for an open chapter and hidden without
   const { app, els } = createPlaybackContext();
 
   assert.doesNotMatch(appMarkup, /workspaceModeSelector|authorModeRadio|reviewModeRadio/);
-  app.updateActiveChapterSpotlight(app.state.chapters[0]);
+  app.updateChapterCommentEditor(app.state.chapters[0]);
   assert.equal(els.authorCommentEditor.classList.hidden, false);
   assert.equal(els.authorCommentInput.value, 'First note #opening');
 
-  app.updateActiveChapterSpotlight(null);
+  app.updateChapterCommentEditor(null);
   assert.equal(els.authorCommentEditor.classList.hidden, true);
+});
+
+test('global keyboard shortcuts ignore editable comment content', () => {
+  const { app } = createPlaybackContext();
+
+  assert.equal(app.isEditableKeyboardTarget({ tagName: 'DIV', isContentEditable: true }), true);
+  assert.equal(app.isEditableKeyboardTarget({ tagName: 'SPAN', isContentEditable: true }), true);
+  assert.equal(app.isEditableKeyboardTarget({ tagName: 'TEXTAREA', isContentEditable: false }), true);
+  assert.equal(app.isEditableKeyboardTarget({ tagName: 'DIV', isContentEditable: false }), false);
+  assert.equal(app.isEditableKeyboardTarget(null), false);
 });
 
 test('single-mode comment editing saves the selected chapter without changing its chapter markers', () => {
@@ -288,7 +292,7 @@ test('a loaded video warns when it has no chapters and clears the warning when c
 
 test('disabling play-through loops the active chapter, and enabling it advances chapters', () => {
   const { app, els } = createPlaybackContext();
-  app.updateActiveChapterSpotlight(app.state.chapters[0]);
+  app.updateChapterCommentEditor(app.state.chapters[0]);
   els.playThroughChaptersToggle.checked = false;
   els.videoPlayer.currentTime = 12;
 
@@ -296,14 +300,13 @@ test('disabling play-through loops the active chapter, and enabling it advances 
 
   assert.equal(els.videoPlayer.currentTime, 0);
   assert.equal(app.state.activeChapterId, 'ch-1');
-  assert.equal(els.activeChapterTitle.textContent, 'Opening');
 
   els.videoPlayer.currentTime = 12;
   els.playThroughChaptersToggle.checked = true;
   app.handlePlaybackTimeUpdate();
 
   assert.equal(app.state.activeChapterId, 'ch-2');
-  assert.equal(els.activeChapterTitle.textContent, 'Finale');
+  assert.equal(els.currentTimeBadge.textContent, 'Chapter 2');
   assert.equal(els.videoPlayer.currentTime, 12);
 
   els.playThroughChaptersToggle.checked = false;

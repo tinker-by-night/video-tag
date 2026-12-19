@@ -3,7 +3,7 @@ namespace ChapterVault {
 
     function setVideoWorkspaceVisible(visible: boolean): void {
     const method = visible ? 'remove' : 'add';
-    [els.videoHeaderActions, els.videoUtilityBar, els.activeChapterPanel, els.chapterSidebar]
+    [els.videoHeaderActions, els.videoUtilityBar, els.chapterSidebar]
         .forEach((element) => element.classList[method]('hidden'));
     }
 

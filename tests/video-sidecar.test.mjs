@@ -46,7 +46,6 @@ function createMediaContext() {
     projectFileInput: { clickCount: 0, click() { this.clickCount += 1; } },
     videoHeaderActions: workspaceElement('header'),
     videoUtilityBar: workspaceElement('utility'),
-    activeChapterPanel: workspaceElement('active'),
     chapterSidebar: workspaceElement('sidebar'),
     videoPlayer: { src: '', classList: { remove() {} } },
     videoEmptyState: { classList: { add() {} } },
@@ -101,7 +100,7 @@ test('opening a video clears previous comments and prompts for its matching JSON
 test('landing page hides video-only controls and keeps only video-opening actions', () => {
   assert.match(appMarkup, /id="videoHeaderActions" class="hidden/);
   assert.match(appMarkup, /id="videoUtilityBar" class="hidden/);
-  assert.match(appMarkup, /id="activeChapterPanel" class="hidden/);
+  assert.doesNotMatch(appMarkup, /id="activeChapterPanel"/);
   assert.match(appMarkup, /id="chapterSidebar" class="hidden/);
   assert.match(appMarkup, /id="btnPickLocalVideo"/);
   assert.match(appMarkup, /id="btnOpenExistingJson"/);

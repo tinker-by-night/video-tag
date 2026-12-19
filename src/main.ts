@@ -230,12 +230,6 @@ namespace ChapterVault {
     }
     });
 
-    // Inline tag clicks inside active chapter spotlight
-    els.activeChapterPanel.addEventListener('click', (e) => {
-    const tagBtn = (e.target as Element).closest<HTMLElement>('[data-inline-tag]');
-    if (tagBtn) toggleTagFilter(tagBtn.dataset.inlineTag ?? '');
-    });
-
     // Playback controls
     els.playbackSpeed.addEventListener('change', (e) => {
     els.videoPlayer.playbackRate = parseFloat((e.currentTarget as HTMLSelectElement).value) || 1;
@@ -249,8 +243,7 @@ namespace ChapterVault {
 
     // Keyboard shortcuts
     document.addEventListener('keydown', (e) => {
-    const tag = ((e.target as HTMLElement | null)?.tagName || '').toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (isEditableKeyboardTarget(e.target)) return;
 
     if (e.code === 'Space' && !els.videoPlayer.classList.contains('hidden')) {
         e.preventDefault();

@@ -18,6 +18,13 @@ namespace ChapterVault {
     state.chapters.sort((a, b) => a.timestamp - b.timestamp);
     }
 
+    export function isEditableKeyboardTarget(target: EventTarget | null): boolean {
+    if (!target || !('tagName' in target)) return false;
+    const element = target as HTMLElement;
+    const tag = element.tagName.toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select' || element.isContentEditable;
+    }
+
     // Compute filtered chapters
     export function getFilteredChapters(): (Chapter & { index: number })[] {
     const q = state.searchQuery.trim().toLowerCase();
@@ -130,24 +137,13 @@ namespace ChapterVault {
         .join('');
     }
 
-    // Render Active Chapter Spotlight Panel below video
-    export function updateActiveChapterSpotlight(chapter: Chapter | null): void {
+    export function updateChapterCommentEditor(chapter: Chapter | null): void {
     els.authorCommentEditor.classList.toggle('hidden', chapter === null);
-    els.activeChapterComment.classList.toggle('hidden', chapter !== null);
     if (!chapter) {
-        els.activeChapterNum.textContent = 'Chapter —';
-        els.activeChapterTime.textContent = '00:00';
-        els.activeChapterTitle.textContent = 'Select a chapter to begin reviewing';
-        els.activeChapterComment.textContent = 'Click any chapter in the sidebar to jump straight to that moment, or click any #tag to filter.';
         els.authorCommentInput.value = '';
         updatePlayThroughForUnsavedComment();
         return;
     }
-    const idx = state.chapters.findIndex((c) => c.id === chapter.id) + 1;
-    els.activeChapterNum.textContent = `Chapter ${idx}`;
-    els.activeChapterTime.textContent = formatTime(chapter.timestamp);
-    els.activeChapterTitle.textContent = chapter.title;
-    els.activeChapterComment.innerHTML = renderCommentWithClickableTags(chapter.comment || '');
     els.authorCommentInput.value = chapter.comment || '';
     els.authorCommentInput.innerHTML = renderEditableComment(chapter.comment || '');
     updatePlayThroughForUnsavedComment();
@@ -222,7 +218,7 @@ namespace ChapterVault {
     if (current && current.id !== state.activeChapterId) {
         state.activeChapterId = current.id;
         renderChapters();
-        updateActiveChapterSpotlight(current);
+        updateChapterCommentEditor(current);
 
         const cardEl = els.chapterList.querySelector(`[data-chapter-id="${current.id}"]`);
         if (cardEl) {
@@ -246,7 +242,7 @@ namespace ChapterVault {
     renderTagFilterBar();
     renderChapters();
     const active = state.chapters.find((c) => c.id === state.activeChapterId);
-    updateActiveChapterSpotlight(active ?? null);
+    updateChapterCommentEditor(active ?? null);
     els.currentTimeBadge.textContent = active
         ? `Chapter ${state.chapters.findIndex((c) => c.id === active.id) + 1}`
         : 'No chapter';
@@ -292,7 +288,7 @@ namespace ChapterVault {
         if (autoPlay) els.videoPlayer.play().catch(() => {});
     }
     renderChapters();
-    updateActiveChapterSpotlight(ch);
+    updateChapterCommentEditor(ch);
     }
 
     export function jumpRelativeChapter(delta: number): void {
