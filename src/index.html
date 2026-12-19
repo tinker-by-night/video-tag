@@ -4,40 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Loci — Private Video Chapter & Tag Reviewer</title>
-    <!-- Tailwind CSS via CDN for crisp, responsive studio styling -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
-    <script>
-      tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ['Inter', 'system-ui', 'sans-serif'],
-              mono: ['JetBrains Mono', 'monospace'],
-            },
-            colors: {
-              studio: {
-                950: '#090b10',
-                900: '#0f1219',
-                850: '#141821',
-                800: '#1b202c',
-                700: '#272e3f',
-                600: '#374157',
-              },
-            },
-          },
-        },
-      };
-    </script>
+    <link rel="stylesheet" href="../dist/tailwind.css" />
     <style>
       #authorCommentInput {
-        font-family: Inter, system-ui, sans-serif;
+        font-family: system-ui, sans-serif;
         font-size: 12px;
         line-height: 1.5;
       }

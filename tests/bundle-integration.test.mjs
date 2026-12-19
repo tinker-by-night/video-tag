@@ -1,16 +1,28 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import vm from 'node:vm';
 
-const bundle = await readFile(
-  new URL('../dist/main.js', import.meta.url),
+const builtHtml = await readFile(
+  new URL('../dist/index.html', import.meta.url),
   'utf8',
 );
+const inlineScript = builtHtml.match(/<script>([\s\S]*?)<\/script>/);
+assert.ok(inlineScript, 'build should inline the application script');
+const bundle = inlineScript[1];
 const markup = await readFile(
   new URL('../src/index.html', import.meta.url),
   'utf8',
 );
+
+test('build emits one self-contained HTML file with inline app code and styles', async () => {
+  const outputFiles = await readdir(new URL('../dist/', import.meta.url));
+
+  assert.deepEqual(outputFiles, ['index.html']);
+  assert.match(builtHtml, /<style>[\s\S]*\.bg-studio-950/);
+  assert.doesNotMatch(builtHtml, /<(?:script|link)\b[^>]+(?:src|href)=/i);
+  assert.doesNotMatch(builtHtml, /@import\s+url\(/i);
+});
 
 let hasTransientUserActivation = false;
 

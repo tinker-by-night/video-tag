@@ -20,7 +20,7 @@ npm test
 npm run build
 ```
 
-The build writes `dist/index.html` and a bundled classic script at `dist/main.js`. Open `dist/index.html` directly in a browser or ZIP the contents of `dist/` for distribution; no server or runtime installation is required. Tailwind CSS and fonts are loaded from their CDNs, so internet access is needed for those styling assets.
+The build writes a single self-contained file, `dist/index.html`, with the app script and generated Tailwind CSS embedded. Open it directly in a browser or host it as a static HTTPS page; no runtime installation, separate asset files, or external styling/font requests are required.
 
 For a complete local quality check, run `npm run check`. This runs TypeScript
 type checking, ESLint, Prettier validation, and the test suite. Running `npm test`

@@ -27,6 +27,7 @@ promise that every workflow is fully covered by regression tests.
 | US-10 | As a reviewer, I want keyboard shortcuts and playback-speed controls, so I can navigate and review footage more efficiently.                                                                                                                       | **Nice to have** |                                   Strong — supported speed values, shortcut actions, editable targets, and event wiring regressions pass |
 | US-11 | As a reviewer, I want tag types to be visually distinct and show tag counts, so I can scan the tag filters more easily.                                                                                                                            | **Fluff**        |                                                                                                        30% — estimated criteria coverage |
 | US-12 | As an iPhone or iPad reviewer, I want to open shared video and JSON files in Safari without an app or server, review chapter comments and filter by tapping tags, use full-screen video and playback controls, and edit comments only when needed. | **Important**    | Strong — local-file guidance, mobile video non-persistence, tag filters, Safari fullscreen, speed/loop, and edit/cancel regressions pass |
+| US-13 | As a reviewer, I want one self-contained build file, so I can use or host Loci without fetching separate app assets.                                                                                                                               | **Important**    |                                     Strong — build emits only one HTML file with embedded script/styles and no external asset references |
 
 Coverage percentages above are estimates of user-story criteria exercised by
 regression assertions, not instrumented line or branch coverage. A test that
@@ -42,6 +43,8 @@ claim that any story meets the strong-coverage bar defined in
   Author and Review modes are not part of the current stories.
 - Comment editing is collapsed until explicitly opened; saving or canceling
   returns to chapter review.
+- The production build embeds the app script and generated styles in one
+  `dist/index.html`; system fonts are used so no external assets are required.
 - Recent project data is stored in IndexedDB. File handles are retained when
   supported; otherwise, the selected video file and imported JSON are stored
   locally, subject to browser storage quota. On iPhone and iPad the video is
