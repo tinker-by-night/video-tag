@@ -1,4 +1,4 @@
-namespace ChapterVault {
+namespace Loci {
   let tagSuggestionRange: { start: number; end: number } | null = null;
   let activeTagSuggestionIndex = 0;
 
@@ -278,4 +278,4 @@ namespace ChapterVault {
   }
 }
 
-ChapterVault.initializeApp();
+Loci.initializeApp();

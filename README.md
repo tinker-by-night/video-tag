@@ -1,8 +1,8 @@
-# ChapterVault
+# Loci
 
-ChapterVault is a private, local video chapter and tag reviewer. It displays the chapter markers and comments already present in a video or its matching JSON sidecar. Author mode lets you edit comments on existing chapters; it does not create, edit, or delete chapter markers.
+Loci is a private, local video chapter and tag reviewer. It displays the chapter markers and comments already present in a video or its matching JSON sidecar. Author mode lets you edit comments on existing chapters; it does not create, edit, or delete chapter markers.
 
-Choose a video that already has chapter markers. If a loaded video has none, ChapterVault warns that chapter markers need to be added before loading it for review. Use the Author and Review radio controls to edit existing chapter comments or review them.
+Choose a video that already has chapter markers. If a loaded video has none, Loci warns that chapter markers need to be added before loading it for review. Use the Author and Review radio controls to edit existing chapter comments or review them.
 
 While an Author-mode comment differs from its saved version, **Play through chapters** is temporarily unchecked and disabled so playback stays on that chapter. Saving or discarding the draft restores the setting that was active before editing.
 
@@ -25,6 +25,6 @@ The TypeScript is split into `state.ts`, `tags.ts`, `chapters.ts`, `mp4-chapters
 
 Chapter comments are loaded from and exported to a JSON sidecar named after the video: `review.mp4` uses `review.json`. When starting a project, select the video and its JSON together in the file picker; a single selected JSON can be paired even if its name differs. Selecting only a video opens it without prompting for another file; use Import to load a JSON file afterward. In browsers with local file access, importing while a video is open also saves the JSON handle with that recent project. Exporting while a video is loaded uses the same filename convention. Chapter data stays in memory; recent project handles are stored in IndexedDB.
 
-ChapterVault saves both file handles in IndexedDB and lists the project under Recent Projects. Clicking a recent project reopens both files; the browser may ask for permission again. File System Access API support is currently best in Chromium-based desktop browsers. Other browsers can still open video and sidecar manually but cannot provide one-click recent reopening.
+Loci saves both file handles in IndexedDB and lists the project under Recent Projects. Clicking a recent project reopens both files; the browser may ask for permission again. File System Access API support is currently best in Chromium-based desktop browsers. Other browsers can still open video and sidecar manually but cannot provide one-click recent reopening.
 
 The chapter parser tests include a compact fixture extracted from the first five chapter samples in the supplied Game 2 video; the full video is not included.

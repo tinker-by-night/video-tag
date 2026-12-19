@@ -1,4 +1,4 @@
-namespace ChapterVault {
+namespace Loci {
     let playThroughSettingBeforeUnsavedComment: boolean | null = null;
 
     let toastTimer: number | undefined;

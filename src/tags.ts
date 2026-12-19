@@ -1,4 +1,4 @@
-namespace ChapterVault {
+namespace Loci {
     // Time formatting & parsing helpers
     export function formatTime(sec: number): string {
     const s = Math.max(0, Math.floor(Number(sec) || 0));

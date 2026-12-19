@@ -1,4 +1,4 @@
-namespace ChapterVault {
+namespace Loci {
   export interface PersistentFileHandle extends FileSystemFileHandle {
     queryPermission(options?: { mode?: 'read' | 'readwrite' }): Promise<PermissionState>;
     requestPermission(options?: { mode?: 'read' | 'readwrite' }): Promise<PermissionState>;
@@ -20,19 +20,69 @@ namespace ChapterVault {
     }) => Promise<PersistentFileHandle[]>;
   }
 
-  const PROJECT_DATABASE = 'chaptervault_recent_projects';
+  const LEGACY_PROJECT_DATABASE = 'chaptervault_recent_projects';
+  const PROJECT_DATABASE = 'loci_recent_projects';
   const PROJECT_STORE = 'projects';
   const MAX_RECENT_PROJECTS = 6;
 
-  function getDatabase(): Promise<IDBDatabase> {
+  function openDatabase(name: string, createStore: boolean): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
-      const request = indexedDB.open(PROJECT_DATABASE, 1);
+      const request = indexedDB.open(name, 1);
       request.onupgradeneeded = () => {
-        request.result.createObjectStore(PROJECT_STORE, { keyPath: 'id' });
+        if (createStore && !request.result.objectStoreNames.contains(PROJECT_STORE)) {
+          request.result.createObjectStore(PROJECT_STORE, { keyPath: 'id' });
+        }
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error ?? new Error('Could not open recent projects database'));
     });
+  }
+
+  async function migrateLegacyProjects(database: IDBDatabase): Promise<void> {
+    const legacyDatabase = await openDatabase(LEGACY_PROJECT_DATABASE, false);
+    if (!legacyDatabase.objectStoreNames.contains(PROJECT_STORE)) {
+      legacyDatabase.close();
+      return;
+    }
+
+    const [legacyProjects, currentProjects] = await Promise.all([
+      new Promise<RecentProject[]>((resolve, reject) => {
+        const transaction = legacyDatabase.transaction(PROJECT_STORE, 'readonly');
+        const request = transaction.objectStore(PROJECT_STORE).getAll();
+        request.onsuccess = () => resolve(request.result as RecentProject[]);
+        request.onerror = () => reject(request.error ?? new Error('Could not read legacy recent projects'));
+      }),
+      new Promise<RecentProject[]>((resolve, reject) => {
+        const transaction = database.transaction(PROJECT_STORE, 'readonly');
+        const request = transaction.objectStore(PROJECT_STORE).getAll();
+        request.onsuccess = () => resolve(request.result as RecentProject[]);
+        request.onerror = () => reject(request.error ?? new Error('Could not read recent projects'));
+      }),
+    ]);
+    legacyDatabase.close();
+
+    const currentById = new Map(currentProjects.map((project) => [project.id, project]));
+    const projectsToMigrate = legacyProjects.filter((legacyProject) => {
+      const currentProject = currentById.get(legacyProject.id);
+      return !currentProject || legacyProject.lastOpened > currentProject.lastOpened;
+    });
+
+    if (projectsToMigrate.length === 0) return;
+
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(PROJECT_STORE, 'readwrite');
+      const store = transaction.objectStore(PROJECT_STORE);
+      projectsToMigrate.forEach((project) => store.put(project));
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error ?? new Error('Could not migrate recent projects'));
+      transaction.onabort = () => reject(transaction.error ?? new Error('Could not migrate recent projects'));
+    });
+  }
+
+  async function getDatabase(): Promise<IDBDatabase> {
+    const database = await openDatabase(PROJECT_DATABASE, true);
+    await migrateLegacyProjects(database);
+    return database;
   }
 
   async function getRecentProjectRecords(): Promise<RecentProject[]> {

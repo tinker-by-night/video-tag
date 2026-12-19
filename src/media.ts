@@ -1,4 +1,4 @@
-namespace ChapterVault {
+namespace Loci {
     function setVideoWorkspaceVisible(visible: boolean): void {
     const method = visible ? 'remove' : 'add';
     [els.videoHeaderActions, els.videoUtilityBar, els.chapterSidebar]
@@ -66,7 +66,7 @@ namespace ChapterVault {
     // Import / Export
     export function exportJson(): void {
     const payload = {
-        app: 'ChapterVault',
+        app: 'Loci',
         version: 1,
         exportedAt: new Date().toISOString(),
         chapters: state.chapters,

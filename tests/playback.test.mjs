@@ -71,7 +71,7 @@ function createPlaybackContext() {
     playThroughChaptersToggle: { checked: true },
   };
   const context = {
-    ChapterVault: { state, els },
+    Loci: { state, els },
     state,
     els,
     document: {
@@ -93,7 +93,7 @@ function createPlaybackContext() {
     }).outputText;
     vm.runInNewContext(compiled, context);
   }
-  context.extractTags = context.ChapterVault.extractTags;
+  context.extractTags = context.Loci.extractTags;
   for (const name of [
     'clearAllFilters',
     'escapeHtml',
@@ -112,10 +112,10 @@ function createPlaybackContext() {
     'handlePlaybackTimeUpdate',
     'handlePlaybackEnded',
   ]) {
-    context[name] = context.ChapterVault[name];
+    context[name] = context.Loci[name];
   }
 
-  return { app: context.ChapterVault, els, scrolledCards };
+  return { app: context.Loci, els, scrolledCards };
 }
 
 test('playback chapter transitions update the active chapter and its sidebar comment', () => {

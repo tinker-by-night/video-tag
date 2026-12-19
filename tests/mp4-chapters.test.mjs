@@ -11,7 +11,7 @@ const compiled = ts.transpileModule(source, {
 }).outputText;
 const context = { TextDecoder, Uint8Array, DataView, BigInt };
 vm.runInNewContext(compiled, context);
-const readMp4Chapters = context.ChapterVault.readMp4Chapters;
+const readMp4Chapters = context.Loci.readMp4Chapters;
 
 function box(type, payload) {
   const result = Buffer.alloc(8 + payload.length);

@@ -1,4 +1,4 @@
-namespace ChapterVault {
+namespace Loci {
   interface Mp4Box {
     type: string;
     start: number;

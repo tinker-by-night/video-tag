@@ -55,7 +55,7 @@ function createMediaContext({ indexedDB } = {}) {
   const window = {};
   if (indexedDB) window.indexedDB = indexedDB;
   const context = {
-    ChapterVault: { state, els },
+    Loci: { state, els },
     state,
     els,
     window,
@@ -84,8 +84,8 @@ function createMediaContext({ indexedDB } = {}) {
     }).outputText;
     vm.runInNewContext(compiled, context);
   }
-  context.parseTimestamp = context.ChapterVault.parseTimestamp;
-  context.extractTags = context.ChapterVault.extractTags;
+  context.parseTimestamp = context.Loci.parseTimestamp;
+  context.extractTags = context.Loci.extractTags;
   for (const name of [
     'rememberRecentProject',
     'deleteRecentProject',
@@ -94,9 +94,9 @@ function createMediaContext({ indexedDB } = {}) {
     'loadLocalVideoFile',
     'handleImportFile',
   ]) {
-    context[name] = context.ChapterVault[name];
+    context[name] = context.Loci[name];
   }
-  return { app: context.ChapterVault, els, hiddenStates, context };
+  return { app: context.Loci, els, hiddenStates, context };
 }
 
 function createIndexedDbMock() {

@@ -1,4 +1,4 @@
-namespace ChapterVault {
+namespace Loci {
   export interface Chapter {
     id: string;
     timestamp: number;
