@@ -115,7 +115,7 @@ test('landing page hides video-only controls and keeps only video-opening action
 test('only the JSON file matching the selected video can load its chapters', () => {
   const { app } = createMediaContext();
   const json = JSON.stringify({
-    chapters: [{ id: 'matching', timestamp: 12, title: 'Scene', comment: 'Keep this #scene', tags: [] }],
+    chapters: [{ id: 'matching', timestamp: 12, title: 'Scene', comment: 'Keep this #scene @John', tags: ['@John'] }],
   });
 
   app.handleImportFile({ name: 'other.json', contents: json }, 'review.cut.json');
@@ -124,7 +124,7 @@ test('only the JSON file matching the selected video can load its chapters', () 
   app.handleImportFile({ name: 'review.cut.json', contents: json }, 'review.cut.json');
   assert.deepEqual(
     JSON.parse(JSON.stringify(app.state.chapters)),
-    [{ id: 'matching', timestamp: 12, title: 'Scene', comment: 'Keep this #scene', tags: ['#scene'] }],
+    [{ id: 'matching', timestamp: 12, title: 'Scene', comment: 'Keep this #scene @John', tags: ['@John', '#scene'] }],
   );
   assert.equal(app.state.activeChapterId, 'matching');
 });

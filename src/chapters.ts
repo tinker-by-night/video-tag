@@ -26,7 +26,7 @@ namespace ChapterVault {
         .filter((ch) => {
         // Tag filter
         if (activeTags.length > 0) {
-            const chTags = new Set((ch.tags || []).map((t) => t.toLowerCase()));
+            const chTags = new Set(ch.tags || []);
             if (state.matchMode === 'ALL') {
             if (!activeTags.every((t) => chTags.has(t))) return false;
             } else {
@@ -245,7 +245,7 @@ namespace ChapterVault {
 
     // Actions
     export function toggleTagFilter(tag: string): void {
-    const clean = tag.toLowerCase();
+    const clean = normalizeTag(tag);
     if (state.selectedTags.has(clean)) {
         state.selectedTags.delete(clean);
     } else {

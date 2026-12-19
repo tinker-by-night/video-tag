@@ -22,7 +22,7 @@ namespace ChapterVault {
 
     // Normalize a tag so it keeps its semantic prefix (#, @, or /)
     export function normalizeTag(raw: unknown): string {
-    const clean = String(raw || '').trim().toLowerCase();
+    const clean = String(raw || '').trim();
     if (!clean) return '';
     if (clean.startsWith('#') || clean.startsWith('@') || clean.startsWith('/')) {
         return clean;
@@ -55,7 +55,7 @@ namespace ChapterVault {
     const tagRegex = /(?:^|\s)([#@/][a-zA-Z0-9_-]+)/g;
     let match: RegExpExecArray | null;
     while ((match = tagRegex.exec(commentText || '')) !== null) {
-        set.add(match[1].toLowerCase());
+        set.add(match[1]);
     }
     if (extraTagsStr) {
         extraTagsStr
@@ -65,6 +65,29 @@ namespace ChapterVault {
         .forEach((t) => set.add(t));
     }
     return Array.from(set);
+    }
+
+    export function getTagSuggestions(
+    commentText: string,
+    caretPosition: number,
+    existingTags: string[],
+    ): { start: number; end: number; suggestions: string[] } | null {
+    const tagRegex = /(?:^|\s)([#@/][a-zA-Z0-9_-]*)/g;
+    let match: RegExpExecArray | null;
+    while ((match = tagRegex.exec(commentText || '')) !== null) {
+        const start = match.index + (match[0].startsWith(match[1]) ? 0 : match[0].length - match[1].length);
+        const end = start + match[1].length;
+        if (caretPosition < start || caretPosition > end) continue;
+
+        const query = match[1];
+        if (query.length < 2) return null;
+
+        const suggestions = Array.from(new Set(existingTags.map(normalizeTag).filter(Boolean)))
+        .filter((tag) => tag.toLowerCase().startsWith(query.toLowerCase()) && tag !== query)
+        .sort((a, b) => a.localeCompare(b));
+        return suggestions.length > 0 ? { start, end, suggestions } : null;
+    }
+    return null;
     }
 
     export function escapeHtml(text: string): string {
@@ -77,10 +100,10 @@ namespace ChapterVault {
     export function renderCommentWithClickableTags(comment: string): string {
     const escaped = escapeHtml(comment || '');
     return escaped.replace(/(^|\s)([#@/][a-zA-Z0-9_-]+)/g, (_, lead, tag) => {
-        const lower = tag.toLowerCase();
-        const isSelected = state.selectedTags.has(lower);
-        const cls = getTagBadgeClasses(lower, isSelected);
-        return `${lead}<button type="button" data-inline-tag="${escapeHtml(lower)}" class="inline-tag inline-flex items-center px-1.5 py-0.25 mx-0.5 rounded-full text-[10px] font-medium border transition ${cls}">${escapeHtml(tag)}</button>`;
+        const normalized = normalizeTag(tag);
+        const isSelected = state.selectedTags.has(normalized);
+        const cls = getTagBadgeClasses(normalized, isSelected);
+        return `${lead}<button type="button" data-inline-tag="${escapeHtml(normalized)}" class="inline-tag inline-flex items-center px-1.5 py-0.25 mx-0.5 rounded-full text-[10px] font-medium border transition ${cls}">${escapeHtml(tag)}</button>`;
     });
     }
 }

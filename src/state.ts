@@ -63,6 +63,7 @@ namespace ChapterVault {
     activeChapterComment: getElement('activeChapterComment'),
     authorCommentEditor: getElement('authorCommentEditor'),
     authorCommentInput: getElement<HTMLTextAreaElement>('authorCommentInput'),
+    tagSuggestions: getElement('tagSuggestions'),
     btnSaveComment: getElement<HTMLButtonElement>('btnSaveComment'),
     activeChapterPanel: getElement('activeChapterPanel'),
     videoUtilityBar: getElement('videoUtilityBar'),

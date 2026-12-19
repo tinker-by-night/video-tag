@@ -167,6 +167,32 @@ test('chapter cards do not expose chapter creation or deletion controls', () => 
   assert.doesNotMatch(appMarkup, /btnAddAtCurrentTime|btnDeleteChapter/i);
 });
 
+test('tag typeahead suggests existing tags at the active comment token', () => {
+  const { app } = createPlaybackContext();
+  const comment = 'Review @jo';
+
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(app.getTagSuggestions(
+      comment,
+      comment.length,
+      ['@John', '@jones', '#captions', '@John'],
+    ))),
+    {
+      start: 7,
+      end: 10,
+      suggestions: ['@John', '@jones'],
+    },
+  );
+  assert.equal(app.getTagSuggestions('Review @John', 12, ['@John']), null);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(app.getTagSuggestions('Review @john', 12, ['@John']))).suggestions,
+    ['@John'],
+  );
+  assert.deepEqual(Array.from(app.extractTags('Review @John and @john', '')), ['@John', '@john']);
+  assert.match(appMarkup, /id="authorCommentInput"[^>]*aria-autocomplete="list"/);
+  assert.match(appMarkup, /id="tagSuggestions" role="listbox"/);
+});
+
 test('Author and Review radio controls switch between comment editing and review display', () => {
   const { app, els } = createPlaybackContext();
 
@@ -189,7 +215,7 @@ test('Author and Review radio controls switch between comment editing and review
 
 test('Author mode saves comments to the selected chapter without changing its chapter markers', () => {
   const { app, els } = createPlaybackContext();
-  els.authorCommentInput.value = 'Keep this moment #camera @sam';
+  els.authorCommentInput.value = 'Keep this moment #camera @John';
 
   assert.equal(app.saveActiveChapterComment(els.authorCommentInput.value), true);
   assert.deepEqual(
@@ -198,10 +224,19 @@ test('Author mode saves comments to the selected chapter without changing its ch
       id: 'ch-1',
       timestamp: 0,
       title: 'Opening',
-      comment: 'Keep this moment #camera @sam',
-      tags: ['#camera', '@sam'],
+      comment: 'Keep this moment #camera @John',
+      tags: ['#camera', '@John'],
     },
   );
+  app.state.chapters.push({
+    id: 'ch-lowercase',
+    timestamp: 30,
+    title: 'Lowercase mention',
+    comment: 'Another note @john',
+    tags: ['@john'],
+  });
+  app.state.selectedTags.add('@John');
+  assert.deepEqual(app.getFilteredChapters().map(({ id }) => id), ['ch-1']);
   app.state.activeChapterId = null;
   assert.equal(app.saveActiveChapterComment('No selection'), false);
 });

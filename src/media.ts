@@ -160,7 +160,7 @@ namespace ChapterVault {
             title: String(item.title || `Chapter ${i + 1}`),
             comment: String(item.comment || ''),
             tags: Array.isArray(item.tags) && item.tags.length > 0
-                ? Array.from(new Set([...item.tags.map((t: unknown) => String(t).toLowerCase()), ...extractTags(item.comment, '')]))
+                ? Array.from(new Set([...item.tags.map((tag: unknown) => String(tag)), ...extractTags(item.comment, '')]))
                 : extractTags(item.comment, ''),
             }));
             showToast(`Imported ${state.chapters.length} chapters from JSON`);

@@ -1,4 +1,58 @@
 namespace ChapterVault {
+  let tagSuggestionRange: { start: number; end: number } | null = null;
+  let activeTagSuggestionIndex = 0;
+
+  function hideTagSuggestions(): void {
+    tagSuggestionRange = null;
+    els.tagSuggestions.classList.add('hidden');
+    els.authorCommentInput.setAttribute('aria-expanded', 'false');
+  }
+
+  function updateTagSuggestions(): void {
+    const suggestions = getTagSuggestions(
+      els.authorCommentInput.value,
+      els.authorCommentInput.selectionStart,
+      state.chapters.flatMap((chapter) => chapter.tags || []),
+    );
+    if (!suggestions) {
+      hideTagSuggestions();
+      return;
+    }
+
+    tagSuggestionRange = { start: suggestions.start, end: suggestions.end };
+    activeTagSuggestionIndex = 0;
+    els.tagSuggestions.innerHTML = suggestions.suggestions
+      .map((tag, index) => {
+        const selected = index === 0;
+        const classes = getTagBadgeClasses(tag);
+        return `<button type="button" role="option" aria-selected="${selected}" data-tag-suggestion="${escapeHtml(tag)}" data-tag-suggestion-index="${index}" class="w-full flex items-center rounded-md px-2 py-1 text-left text-xs ${selected ? 'bg-studio-800' : 'hover:bg-studio-800'}">
+          <span class="inline-flex items-center rounded-full border px-1.5 py-0.5 ${classes}">${escapeHtml(tag)}</span>
+        </button>`;
+      })
+      .join('');
+    els.tagSuggestions.classList.remove('hidden');
+    els.authorCommentInput.setAttribute('aria-expanded', 'true');
+  }
+
+  function setActiveTagSuggestion(index: number): void {
+    const options = els.tagSuggestions.querySelectorAll<HTMLButtonElement>('[data-tag-suggestion-index]');
+    if (options.length === 0) return;
+    activeTagSuggestionIndex = (index + options.length) % options.length;
+    options.forEach((option, optionIndex) => {
+      const selected = optionIndex === activeTagSuggestionIndex;
+      option.setAttribute('aria-selected', String(selected));
+      option.classList.toggle('bg-studio-800', selected);
+    });
+  }
+
+  function selectTagSuggestion(tag: string): void {
+    if (!tagSuggestionRange) return;
+    const { start, end } = tagSuggestionRange;
+    els.authorCommentInput.setRangeText(tag, start, end, 'end');
+    els.authorCommentInput.focus();
+    updateTagSuggestions();
+  }
+
   export function initializeApp(): void {
     // EVENT LISTENERS
     els.btnOpenVideoModal.addEventListener('click', () => els.videoModal.classList.remove('hidden'));
@@ -15,6 +69,26 @@ namespace ChapterVault {
         return;
     }
     showToast('Chapter comment saved');
+    });
+    els.authorCommentInput.addEventListener('input', updateTagSuggestions);
+    els.authorCommentInput.addEventListener('blur', hideTagSuggestions);
+    els.authorCommentInput.addEventListener('keydown', (e) => {
+    const options = els.tagSuggestions.querySelectorAll<HTMLButtonElement>('[data-tag-suggestion-index]');
+    if (options.length === 0) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActiveTagSuggestion(activeTagSuggestionIndex + (e.key === 'ArrowDown' ? 1 : -1));
+    } else if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        selectTagSuggestion(options[activeTagSuggestionIndex].dataset.tagSuggestion ?? '');
+    } else if (e.key === 'Escape') {
+        hideTagSuggestions();
+    }
+    });
+    els.tagSuggestions.addEventListener('mousedown', (e) => e.preventDefault());
+    els.tagSuggestions.addEventListener('click', (e) => {
+    const option = (e.target as Element).closest<HTMLButtonElement>('[data-tag-suggestion]');
+    if (option) selectTagSuggestion(option.dataset.tagSuggestion ?? '');
     });
     els.btnCloseVideoModal.addEventListener('click', () => els.videoModal.classList.add('hidden'));
     els.videoModal.addEventListener('click', (e) => {

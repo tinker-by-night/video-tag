@@ -304,7 +304,10 @@
 
       <div id="authorCommentEditor" class="hidden shrink-0 border-t border-studio-700/80 bg-studio-850 p-3">
         <label for="authorCommentInput" class="mb-2 block text-xs font-semibold text-slate-200">Chapter comment</label>
-        <textarea id="authorCommentInput" rows="3" placeholder="Add a comment for this chapter" class="w-full resize-y rounded-lg border border-studio-700 bg-studio-950 px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></textarea>
+        <div class="relative">
+          <textarea id="authorCommentInput" rows="3" placeholder="Add a comment for this chapter" aria-autocomplete="list" aria-controls="tagSuggestions" aria-expanded="false" class="w-full resize-y rounded-lg border border-studio-700 bg-studio-950 px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"></textarea>
+          <div id="tagSuggestions" role="listbox" aria-label="Tag suggestions" class="hidden absolute z-20 bottom-full left-0 right-0 mb-1 max-h-40 overflow-y-auto rounded-lg border border-studio-600 bg-studio-900 p-1 shadow-xl"></div>
+        </div>
         <div class="mt-2 flex items-center justify-between gap-3">
           <p class="text-[10px] text-slate-400">Tags in comments remain clickable in Review mode.</p>
           <button id="btnSaveComment" type="button" class="shrink-0 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-500">Save Comment</button>
