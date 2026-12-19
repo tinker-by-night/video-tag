@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "none",
+    "lib": ["ES2020", "DOM"],
+    "strict": true,
+    "noEmitOnError": true,
+    "outFile": "dist/main.js",
+    "skipLibCheck": true
+  },
+  "files": [
+    "src/state.ts",
+    "src/tags.ts",
+    "src/chapters.ts",
+    "src/media.ts",
+    "src/main.ts"
+  ]
+}

@@ -293,6 +293,8 @@
             <button id="btnUseCurrentTime" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-studio-800 hover:bg-studio-700 border border-studio-600 text-[11px] text-slate-200 font-medium transition whitespace-nowrap" title="Grab current video playback time">
               Use Current Time
             </button>
+          </div>
+          <input id="inputTitle" type="text" placeholder="Chapter title" aria-label="Chapter title" required class="w-full bg-studio-950 border border-studio-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500" />
           <textarea id="inputComment" rows="2" placeholder="Comment (e.g. 'Check mic hum #audio-fix @sarah /fix')" class="w-full bg-studio-950 border border-studio-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 resize-none"></textarea>
           <p class="text-[10px] text-slate-400 -mt-1">
             Syntax: <code class="text-indigo-300 font-semibold">#thing-event</code> &middot; <code class="text-emerald-300 font-semibold">@person</code> &middot; <code class="text-amber-300 font-semibold">/action</code>
@@ -367,6 +369,6 @@
     <span id="toastMessage">Saved</span>
   </div>
 
-  <script src="./main.js"></script>
+  <script src="../dist/main.js"></script>
 </body>
 </html>
