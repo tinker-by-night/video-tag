@@ -14,6 +14,8 @@ const appMarkup = await readFile(new URL('../src/index.html', import.meta.url), 
 
 function createMediaContext({ indexedDB } = {}) {
   const hiddenStates = new Map();
+  const createdUrls = new Map();
+  const anchors = [];
   const workspaceElement = (name) => ({
     classList: {
       add(token) {
@@ -62,15 +64,24 @@ function createMediaContext({ indexedDB } = {}) {
     indexedDB,
     crypto: { randomUUID: () => 'recent-id' },
     DOMException,
+    Blob,
     document: {
-      createElement: () => ({
+      body: { appendChild(element) { anchors.push(element); } },
+      createElement: (tagName) => ({
+        tagName,
         dataset: {},
         append(...children) { this.children = children; },
         setAttribute(name, value) { this.attributes ??= {}; this.attributes[name] = value; },
+        click() { this.clicked = true; },
+        remove() { this.removed = true; },
       }),
     },
     URL: {
-      createObjectURL: () => 'blob:video',
+      createObjectURL: (blob) => {
+        const url = `blob:created-${createdUrls.size + 1}`;
+        createdUrls.set(url, blob);
+        return url;
+      },
       revokeObjectURL() {},
     },
     readMp4Chapters: async () => [],
@@ -90,56 +101,76 @@ function createMediaContext({ indexedDB } = {}) {
     'rememberRecentProject',
     'deleteRecentProject',
     'chooseImportFile',
+    'openRecentProject',
+    'openRecentProjectFiles',
     'getSidecarFilename',
     'loadLocalVideoFile',
+    'handleVideoDrop',
     'handleImportFile',
+    'exportJson',
   ]) {
     context[name] = context.Loci[name];
   }
-  return { app: context.Loci, els, hiddenStates, context };
+  return { app: context.Loci, els, hiddenStates, context, createdUrls, anchors };
 }
 
 function createIndexedDbMock() {
   const records = new Map();
-  const database = {
-    createObjectStore() {},
-    close() {},
-    transaction() {
-      const transaction = {};
-      const objectStore = {
-        getAll() {
-          const request = {};
-          queueMicrotask(() => {
-            request.result = Array.from(records.values());
-            request.onsuccess?.();
-            transaction.oncomplete?.();
-          });
-          return request;
+  const databases = new Map();
+  function getDatabase(name) {
+    if (!databases.has(name)) {
+      const storeNames = new Set();
+      const database = {
+        objectStoreNames: {
+          contains: (storeName) => storeNames.has(storeName),
         },
-        put(record) {
-          queueMicrotask(() => {
-            records.set(record.id, record);
-            transaction.oncomplete?.();
-          });
+        createObjectStore(storeName) {
+          storeNames.add(storeName);
         },
-        delete(id) {
-          queueMicrotask(() => {
-            records.delete(id);
-            transaction.oncomplete?.();
-          });
+        close() {},
+        transaction(storeName) {
+          assert.equal(storeName, 'projects');
+          const transaction = {};
+          const objectStore = {
+            getAll() {
+              const request = {};
+              queueMicrotask(() => {
+                request.result = Array.from(records.values());
+                request.onsuccess?.();
+                transaction.oncomplete?.();
+              });
+              return request;
+            },
+            put(record) {
+              queueMicrotask(() => {
+                records.set(record.id, record);
+                transaction.oncomplete?.();
+              });
+            },
+            delete(id) {
+              queueMicrotask(() => {
+                records.delete(id);
+                transaction.oncomplete?.();
+              });
+            },
+          };
+          transaction.objectStore = () => objectStore;
+          return transaction;
         },
       };
-      transaction.objectStore = () => objectStore;
-      return transaction;
-    },
-  };
+      databases.set(name, { database, storeNames });
+    }
+    return databases.get(name);
+  }
+
   return {
     records,
-    open() {
+    open(name, version) {
       const request = {};
       queueMicrotask(() => {
+        const { database, storeNames } = getDatabase(name);
         request.result = database;
-        request.onupgradeneeded?.();
+        if (version > 0 && storeNames.size === 0) request.onupgradeneeded?.();
         request.onsuccess?.();
       });
       return request;
@@ -160,6 +191,41 @@ test('opening a video clears previous comments without prompting for another fil
   assert.equal(hiddenStates.size, 0);
   assert.match(appMarkup, /id="btnImportData"/);
   assert.doesNotMatch(appMarkup, /id="sidecarFileInput"/);
+});
+
+test('opening a video loads its embedded chapters and keeps existing imported chapters', async () => {
+  const { app, context } = createMediaContext();
+  const embedded = [
+    { id: 'embedded-1', timestamp: 0, title: 'Opening', comment: '', tags: [] },
+    { id: 'embedded-2', timestamp: 12, title: 'Finale', comment: '', tags: [] },
+  ];
+  const pendingReads = [];
+  context.readMp4Chapters = () => new Promise((resolve) => pendingReads.push(resolve));
+  app.loadLocalVideoFile({ name: 'review.mp4', size: 1024 });
+  pendingReads[0](embedded);
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.deepEqual(Array.from(app.state.chapters, ({ title }) => title), ['Opening', 'Finale']);
+  assert.equal(app.state.activeChapterId, 'embedded-1');
+
+  const imported = [{ id: 'sidecar', timestamp: 4, title: 'Imported', comment: '', tags: [] }];
+  app.loadLocalVideoFile({ name: 'another.mp4', size: 1024 });
+  app.state.chapters = imported;
+  pendingReads[1](embedded);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(Array.from(app.state.chapters, ({ id }) => id), ['sidecar']);
+});
+
+test('drag and drop opens video files and ignores non-video files', () => {
+  const { app } = createMediaContext();
+  assert.match(mainSource, /addEventListener\('drop', \(e\) => \{\s*handleVideoDrop\(e\.dataTransfer\?\.files\?\.\[0\]\);/);
+  app.handleVideoDrop({ name: 'review.mp4', type: 'video/mp4' });
+  assert.equal(app.state.currentVideoName, 'review.mp4');
+
+  app.handleVideoDrop({ name: 'notes.json', type: 'application/json' });
+  assert.equal(app.state.currentVideoName, 'review.mp4');
+  app.handleVideoDrop(undefined);
+  assert.equal(app.state.currentVideoName, 'review.mp4');
 });
 
 test('landing page hides video-only controls and keeps only video-opening actions', () => {
@@ -194,6 +260,57 @@ test('a separately chosen sidecar must match the video filename convention', asy
   assert.equal(app.state.activeChapterId, 'matching');
 });
 
+test('invalid JSON leaves the current chapters unchanged and reports the import error', async () => {
+  const messages = [];
+  const { app, context } = createMediaContext();
+  context.showToast = (message) => messages.push(message);
+  const before = JSON.stringify(app.state.chapters);
+
+  const imported = await app.handleImportFile({
+    name: 'review.json',
+    text: async () => '{not json',
+  });
+
+  assert.equal(imported, false);
+  assert.equal(JSON.stringify(app.state.chapters), before);
+  assert.match(messages.at(-1), /Import error/);
+});
+
+test('export writes a versioned sidecar using the video filename convention', async () => {
+  const { app, createdUrls, anchors } = createMediaContext();
+  app.state.currentVideoName = 'review.cut.mp4';
+  app.state.chapters = [
+    { id: 'opening', timestamp: 0, title: 'Opening', comment: 'Look #wide @coach /repeat', tags: ['#wide', '@coach', '/repeat'] },
+  ];
+
+  app.exportJson();
+
+  assert.equal(anchors.length, 1);
+  assert.equal(anchors[0].download, 'review.cut.json');
+  assert.equal(anchors[0].clicked, true);
+  assert.equal(anchors[0].removed, true);
+  const blob = createdUrls.get(anchors[0].href);
+  assert.equal(blob.type, 'application/json');
+  const payload = JSON.parse(await blob.text());
+  assert.equal(payload.app, 'Loci');
+  assert.equal(payload.version, 1);
+  assert.match(payload.exportedAt, /^\d{4}-\d\d-\d\dT/);
+  assert.deepEqual(payload.chapters, app.state.chapters);
+  const roundTripSucceeded = await app.handleImportFile({
+    name: anchors[0].download,
+    text: () => blob.text(),
+  }, 'review.cut.json');
+  assert.equal(roundTripSucceeded, true);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(app.state.chapters)),
+    JSON.parse(JSON.stringify(payload.chapters)),
+  );
+
+  app.state.currentVideoName = null;
+  app.exportJson();
+  assert.equal(anchors[1].download, 'chapters.json');
+});
+
 test('opening a recent project restores both files after permission is granted', async () => {
   const { app } = createMediaContext();
   const openedFiles = [];
@@ -226,6 +343,25 @@ test('opening a recent project restores both files after permission is granted',
   assert.deepEqual(openedFiles, ['review.mp4', 'review.json']);
   assert.equal(project.videoHandle.permissionRequests, 1);
   assert.equal(project.sidecarHandle.permissionRequests, 1);
+});
+
+test('opening a recent project does not proceed when file permission is denied', async () => {
+  const { app } = createMediaContext();
+  let opened = false;
+  const project = {
+    videoHandle: {
+      name: 'review.mp4',
+      queryPermission: async () => 'prompt',
+      requestPermission: async () => 'denied',
+    },
+    sidecarHandle: null,
+  };
+
+  await assert.rejects(
+    app.openRecentProjectFiles(project, async () => { opened = true; }),
+    /Permission to open review\.mp4 was not granted/,
+  );
+  assert.equal(opened, false);
 });
 
 test('selecting a video and JSON together saves and reopens their chapters as a recent project', async () => {

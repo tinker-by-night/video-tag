@@ -90,6 +90,10 @@ namespace Loci {
     return null;
     }
 
+    export function replaceTagSuggestion(comment: string, start: number, end: number, tag: string): string {
+    return comment.slice(0, start) + tag + comment.slice(end);
+    }
+
     export function escapeHtml(text: string): string {
     const div = document.createElement('div');
     div.textContent = text || '';

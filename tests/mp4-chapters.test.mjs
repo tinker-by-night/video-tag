@@ -162,8 +162,14 @@ test('reads the first five chapters extracted from the supplied video', async ()
     const file = new FileRangeBlob(handle, (await stat(fixturePath)).size);
     const chapters = await readMp4Chapters(file);
     assert.equal(chapters.length, 5);
-    assert.equal(chapters[0].title, 'Chapter 1');
-    assert.equal(chapters[4].title, 'Chapter 5');
+    assert.deepEqual(Array.from(chapters, ({ title }) => title), [
+      'Chapter 1',
+      'Chapter 2',
+      'Chapter 3',
+      'Chapter 4',
+      'Chapter 5',
+    ]);
+    assert.deepEqual(Array.from(chapters, ({ timestamp }) => timestamp), [0, 12.274, 27.609, 41.385, 61.095]);
   } finally {
     await handle.close();
   }

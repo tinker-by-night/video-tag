@@ -86,7 +86,7 @@ namespace Loci {
     if (!tagSuggestionRange) return;
     const { start, end } = tagSuggestionRange;
     const value = els.authorCommentInput.textContent || '';
-    els.authorCommentInput.textContent = value.slice(0, start) + tag + value.slice(end);
+    els.authorCommentInput.textContent = replaceTagSuggestion(value, start, end, tag);
     renderCommentEditor();
     els.authorCommentInput.focus();
     setCommentEditorCaret(start + tag.length);
@@ -178,10 +178,7 @@ namespace Loci {
     });
     });
     els.videoDropZone.addEventListener('drop', (e) => {
-    const file = e.dataTransfer?.files?.[0];
-    if (file && file.type.startsWith('video/')) {
-        loadLocalVideoFile(file);
-    }
+    handleVideoDrop(e.dataTransfer?.files?.[0]);
     });
 
     // Import / Export
@@ -240,7 +237,7 @@ namespace Loci {
 
     // Playback controls
     els.playbackSpeed.addEventListener('change', (e) => {
-    els.videoPlayer.playbackRate = parseFloat((e.currentTarget as HTMLSelectElement).value) || 1;
+    setPlaybackSpeed((e.currentTarget as HTMLSelectElement).value);
     });
     els.btnPrevChapter.addEventListener('click', () => jumpRelativeChapter(-1));
     els.btnNextChapter.addEventListener('click', () => jumpRelativeChapter(1));
@@ -250,27 +247,7 @@ namespace Loci {
     els.videoPlayer.addEventListener('ended', handlePlaybackEnded);
 
     // Keyboard shortcuts
-    document.addEventListener('keydown', (e) => {
-    if (isEditableKeyboardTarget(e.target)) return;
-
-    if (e.code === 'Space' && !els.videoPlayer.classList.contains('hidden')) {
-        e.preventDefault();
-        if (els.videoPlayer.paused) els.videoPlayer.play().catch(() => {});
-        else els.videoPlayer.pause();
-    } else if (e.code === 'ArrowLeft' && !els.videoPlayer.classList.contains('hidden')) {
-        e.preventDefault();
-        els.videoPlayer.currentTime = Math.max(0, els.videoPlayer.currentTime - 5);
-    } else if (e.code === 'ArrowRight' && !els.videoPlayer.classList.contains('hidden')) {
-        e.preventDefault();
-        els.videoPlayer.currentTime = Math.min(els.videoPlayer.duration || Infinity, els.videoPlayer.currentTime + 5);
-    } else if (e.key === '[' || e.key.toLowerCase() === 'p') {
-        e.preventDefault();
-        jumpRelativeChapter(-1);
-    } else if (e.key === ']' || e.key.toLowerCase() === 'n') {
-        e.preventDefault();
-        jumpRelativeChapter(1);
-    }
-    });
+    document.addEventListener('keydown', handleKeyboardShortcut);
     renderAll();
     void renderRecentProjects().catch((error: unknown) => {
       showToast(`Could not load recent projects: ${error instanceof Error ? error.message : String(error)}`);

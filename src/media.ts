@@ -63,6 +63,10 @@ namespace Loci {
         });
     }
 
+    export function handleVideoDrop(file: File | undefined): void {
+    if (file?.type.startsWith('video/')) loadLocalVideoFile(file);
+    }
+
     // Import / Export
     export function exportJson(): void {
     const payload = {

@@ -25,6 +25,32 @@ namespace Loci {
     return tag === 'input' || tag === 'textarea' || tag === 'select' || element.isContentEditable;
     }
 
+    export function setPlaybackSpeed(value: string): void {
+    els.videoPlayer.playbackRate = parseFloat(value) || 1;
+    }
+
+    export function handleKeyboardShortcut(e: KeyboardEvent): void {
+    if (isEditableKeyboardTarget(e.target)) return;
+
+    if (e.code === 'Space' && !els.videoPlayer.classList.contains('hidden')) {
+        e.preventDefault();
+        if (els.videoPlayer.paused) els.videoPlayer.play().catch(() => {});
+        else els.videoPlayer.pause();
+    } else if (e.code === 'ArrowLeft' && !els.videoPlayer.classList.contains('hidden')) {
+        e.preventDefault();
+        els.videoPlayer.currentTime = Math.max(0, els.videoPlayer.currentTime - 5);
+    } else if (e.code === 'ArrowRight' && !els.videoPlayer.classList.contains('hidden')) {
+        e.preventDefault();
+        els.videoPlayer.currentTime = Math.min(els.videoPlayer.duration || Infinity, els.videoPlayer.currentTime + 5);
+    } else if (e.key === '[' || e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        jumpRelativeChapter(-1);
+    } else if (e.key === ']' || e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        jumpRelativeChapter(1);
+    }
+    }
+
     // Compute filtered chapters
     export function getFilteredChapters(): (Chapter & { index: number })[] {
     const q = state.searchQuery.trim().toLowerCase();
