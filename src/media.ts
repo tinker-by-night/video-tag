@@ -1,4 +1,6 @@
 namespace ChapterVault {
+    let pendingProjectJson: File | null = null;
+
     function setVideoWorkspaceVisible(visible: boolean): void {
     const method = visible ? 'remove' : 'add';
     [els.videoHeaderActions, els.videoUtilityBar, els.activeChapterPanel, els.chapterSidebar]
@@ -27,7 +29,36 @@ namespace ChapterVault {
     els.sidecarFileInput.click();
     }
 
-    export function loadLocalVideoFile(file: File): void {
+    export function openProjectFromJson(file: File): void {
+    pendingProjectJson = file;
+    showToast(`Choose the matching video for ${file.name}`);
+    els.videoFileInput.click();
+    }
+
+    export function cancelProjectVideoSelection(): void {
+    pendingProjectJson = null;
+    }
+
+    export function loadVideoForProject(file: File): void {
+    if (!pendingProjectJson) {
+        loadLocalVideoFile(file);
+        return;
+    }
+
+    const sidecar = pendingProjectJson;
+    const expectedSidecar = getSidecarFilename(file.name);
+    if (sidecar.name.toLowerCase() !== expectedSidecar.toLowerCase()) {
+        showToast(`Choose the video that matches ${sidecar.name}`);
+        els.videoFileInput.click();
+        return;
+    }
+
+    pendingProjectJson = null;
+    loadLocalVideoFile(file, false);
+    handleImportFile(sidecar, expectedSidecar);
+    }
+
+    export function loadLocalVideoFile(file: File, promptForSidecar = true): void {
     if (!file) return;
     clearVideoChapters();
     setVideoWorkspaceVisible(true);
@@ -44,7 +75,7 @@ namespace ChapterVault {
     els.videoModal.classList.add('hidden');
     renderAll();
     showToast(`Loaded "${file.name}" locally`);
-    requestVideoSidecar(file.name);
+    if (promptForSidecar) requestVideoSidecar(file.name);
 
     const videoUrl = url;
     void readMp4Chapters(file)

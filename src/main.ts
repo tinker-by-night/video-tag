@@ -22,10 +22,20 @@ namespace ChapterVault {
     });
 
     els.btnPickLocalVideo.addEventListener('click', () => els.videoFileInput.click());
+    els.btnOpenExistingJson.addEventListener('click', () => els.projectFileInput.click());
     els.btnModalPickFile.addEventListener('click', () => els.videoFileInput.click());
     els.videoFileInput.addEventListener('change', (e) => {
-    const file = (e.currentTarget as HTMLInputElement).files?.[0];
-    if (file) loadLocalVideoFile(file);
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) loadVideoForProject(file);
+    });
+    els.videoFileInput.addEventListener('cancel', cancelProjectVideoSelection);
+    els.projectFileInput.addEventListener('change', (e) => {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    if (file) openProjectFromJson(file);
+    input.value = '';
     });
     els.btnLoadUrl.addEventListener('click', () => loadDirectVideoUrl(els.directVideoUrl.value));
 

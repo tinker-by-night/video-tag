@@ -23,4 +23,6 @@ The TypeScript is split into `state.ts`, `tags.ts`, `chapters.ts`, `mp4-chapters
 
 Chapter comments are loaded from and exported to a JSON sidecar named after the video: `review.mp4` uses `review.json`. When a video is opened, the app asks you to choose that matching JSON file; cancel the picker to continue without it. Browsers cannot search a local folder for sibling files automatically, so the file picker is used to locate the sidecar. Exporting while a video is loaded uses the same filename convention. Chapter data is not restored from browser storage, so a refresh starts with an empty chapter list.
 
+To start from an existing sidecar, choose **Open Existing JSON** on the landing page and then select the video with the same basename. ChapterVault opens both files together and checks the filename pair.
+
 The chapter parser tests include a compact fixture extracted from the first five chapter samples in the supplied Game 2 video; the full video is not included.

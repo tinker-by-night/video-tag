@@ -202,6 +202,7 @@
   <input id="videoFileInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" class="hidden" />
   <input id="dataFileInput" type="file" accept=".json,application/json" class="hidden" />
   <input id="sidecarFileInput" type="file" accept=".json,application/json" class="hidden" />
+  <input id="projectFileInput" type="file" accept=".json,application/json" class="hidden" />
 
   <!-- MAIN WORKSPACE -->
   <main class="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
@@ -222,6 +223,9 @@
             Select an MP4, WebM, or MOV file up to 1GB. Plays directly from your device using your browser—<span class="text-emerald-400 font-medium">zero uploads</span>.
           </p>
           <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <button id="btnOpenExistingJson" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium shadow-lg shadow-emerald-600/25 transition">
+              Open Existing JSON
+            </button>
             <button id="btnPickLocalVideo" type="button" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium shadow-lg shadow-indigo-600/25 transition flex items-center gap-2">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" />
@@ -233,7 +237,7 @@
             </button>
           </div>
           <p class="text-[11px] text-slate-500 mt-4">
-            Keep your video and matching <code class="font-mono text-slate-300 bg-studio-800 px-1 py-0.5 rounded">video-name.json</code> together in a private Google Drive / Dropbox folder.
+            Open an existing <code class="font-mono text-slate-300 bg-studio-800 px-1 py-0.5 rounded">video-name.json</code> first, then choose its matching video. Keep both together in your private folder.
           </p>
           <p class="text-xs text-indigo-300 mt-3">
             Choose a video that already has chapter markers. ChapterVault is for reviewing and commenting on existing chapters, not creating chapter markers.
