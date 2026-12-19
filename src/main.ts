@@ -206,9 +206,32 @@ namespace Loci {
       const input = e.currentTarget as HTMLInputElement;
       const file = input.files?.[0];
       input.value = '';
-      if (file) loadLocalVideoFile(file);
+      if (!file) {
+        cancelRecentProjectVideoSelection();
+        return;
+      }
+      void openRecentProjectFromFile(file)
+        .then((openedRecentProject) => {
+          if (openedRecentProject) return;
+          loadLocalVideoFile(file);
+          if (!state.currentVideoHandle) {
+            void rememberFileProject(file).catch((error: unknown) => {
+              showToast(
+                `Could not save recent project: ${error instanceof Error ? error.message : String(error)}`,
+              );
+            });
+          }
+        })
+        .catch((error: unknown) => {
+          showToast(
+            `Could not open video: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        });
     });
-    initializeRecentProjectList();
+    els.videoFileInput.addEventListener(
+      'cancel',
+      cancelRecentProjectVideoSelection,
+    );
     initializeVideoDrop();
   }
 
@@ -231,6 +254,10 @@ namespace Loci {
       }
       const button = target.closest<HTMLButtonElement>('[data-project-id]');
       if (!button) return;
+      if (button.dataset.requiresVideo === 'true') {
+        requestRecentProjectVideo(button.dataset.projectId ?? '');
+        return;
+      }
       void openRecentProject(button.dataset.projectId ?? '').catch(
         (error: unknown) => {
           showToast(
@@ -273,7 +300,17 @@ namespace Loci {
       const file = input.files?.[0];
       if (file) {
         state.currentSidecarHandle = null;
-        void handleImportFile(file);
+        void handleImportFile(file).then((imported) => {
+          if (imported && state.currentVideoFile && !state.currentVideoHandle) {
+            return rememberFileProject(state.currentVideoFile, file).catch(
+              (error: unknown) => {
+                showToast(
+                  `Could not save recent project: ${error instanceof Error ? error.message : String(error)}`,
+                );
+              },
+            );
+          }
+        });
       }
       input.value = '';
     });
@@ -346,6 +383,7 @@ namespace Loci {
     initializeCommentSaving();
     initializeVideoModal();
     initializeVideoSelection();
+    initializeRecentProjectList();
     initializeDataImportExport();
     initializeShortcutsModal();
     initializeSearchAndFilters();

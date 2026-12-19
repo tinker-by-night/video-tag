@@ -15,6 +15,7 @@ namespace Loci {
     activeChapterId: string | null;
     currentVideoUrl: string | null;
     currentVideoName: string | null;
+    currentVideoFile: File | null;
     currentVideoHandle: PersistentFileHandle | null;
     currentSidecarHandle: PersistentFileHandle | null;
     currentVideoStorageKey: string | null;
@@ -29,6 +30,7 @@ namespace Loci {
     activeChapterId: null,
     currentVideoUrl: null,
     currentVideoName: null,
+    currentVideoFile: null,
     currentVideoHandle: null,
     currentSidecarHandle: null,
     currentVideoStorageKey: null,

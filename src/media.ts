@@ -100,6 +100,7 @@ namespace Loci {
     const url = URL.createObjectURL(file);
     state.currentVideoUrl = url;
     state.currentVideoName = file.name;
+    state.currentVideoFile = file;
     state.currentVideoHandle = fileHandle;
     state.currentSidecarHandle = sidecarHandle;
     state.currentVideoStorageKey = getCommentStorageKey(file);

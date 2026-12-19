@@ -12,8 +12,12 @@ namespace Loci {
     id: string;
     videoName: string;
     sidecarName: string | null;
-    videoHandle: PersistentFileHandle;
+    videoHandle: PersistentFileHandle | null;
     sidecarHandle: PersistentFileHandle | null;
+    videoFile?: File;
+    videoSize?: number;
+    videoLastModified?: number;
+    sidecarData?: string;
     lastOpened: number;
   }
 
@@ -28,6 +32,7 @@ namespace Loci {
   const PROJECT_DATABASE = 'loci_recent_projects';
   const PROJECT_STORE = 'projects';
   const MAX_RECENT_PROJECTS = 6;
+  let pendingRecentProjectId: string | null = null;
 
   function openDatabase(
     name: string,
@@ -134,33 +139,13 @@ namespace Loci {
     });
   }
 
-  export async function rememberRecentProject(
-    videoHandle: PersistentFileHandle,
-    sidecarHandle: PersistentFileHandle | null,
+  async function saveRecentProjectRecord(
+    project: RecentProject,
   ): Promise<void> {
-    const existingProjects = await getRecentProjectRecords();
-    let existingProject: RecentProject | undefined;
-    for (const project of existingProjects) {
-      if (await videoHandle.isSameEntry(project.videoHandle)) {
-        existingProject = project;
-        break;
-      }
-    }
-
     const database = await getDatabase();
-    const project: RecentProject = {
-      id: existingProject?.id ?? crypto.randomUUID(),
-      videoName: videoHandle.name,
-      sidecarName: sidecarHandle?.name ?? null,
-      videoHandle,
-      sidecarHandle,
-      lastOpened: Date.now(),
-    };
-
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(PROJECT_STORE, 'readwrite');
-      const store = transaction.objectStore(PROJECT_STORE);
-      store.put(project);
+      transaction.objectStore(PROJECT_STORE).put(project);
       transaction.oncomplete = () => resolve();
       transaction.onerror = () =>
         reject(transaction.error ?? new Error('Could not save recent project'));
@@ -171,7 +156,6 @@ namespace Loci {
 
     const projects = await getRecentProjectRecords();
     if (projects.length > MAX_RECENT_PROJECTS) {
-      const staleProjects = projects.slice(MAX_RECENT_PROJECTS);
       const cleanupDatabase = await getDatabase();
       await new Promise<void>((resolve, reject) => {
         const transaction = cleanupDatabase.transaction(
@@ -179,9 +163,16 @@ namespace Loci {
           'readwrite',
         );
         const store = transaction.objectStore(PROJECT_STORE);
-        staleProjects.forEach((staleProject) => store.delete(staleProject.id));
+        projects
+          .slice(MAX_RECENT_PROJECTS)
+          .forEach((staleProject) => store.delete(staleProject.id));
         transaction.oncomplete = () => resolve();
         transaction.onerror = () =>
+          reject(
+            transaction.error ??
+              new Error('Could not clean up recent projects'),
+          );
+        transaction.onabort = () =>
           reject(
             transaction.error ??
               new Error('Could not clean up recent projects'),
@@ -193,11 +184,71 @@ namespace Loci {
     await renderRecentProjects();
   }
 
+  export async function rememberRecentProject(
+    videoHandle: PersistentFileHandle,
+    sidecarHandle: PersistentFileHandle | null,
+  ): Promise<void> {
+    const existingProjects = await getRecentProjectRecords();
+    let existingProject: RecentProject | undefined;
+    for (const project of existingProjects) {
+      if (
+        project.videoHandle &&
+        (await videoHandle.isSameEntry(project.videoHandle))
+      ) {
+        existingProject = project;
+        break;
+      }
+    }
+
+    const project: RecentProject = {
+      id: existingProject?.id ?? crypto.randomUUID(),
+      videoName: videoHandle.name,
+      sidecarName: sidecarHandle?.name ?? null,
+      videoHandle,
+      sidecarHandle,
+      lastOpened: Date.now(),
+    };
+
+    await saveRecentProjectRecord(project);
+  }
+
+  export async function rememberFileProject(
+    videoFile: File,
+    sidecarFile: File | null = null,
+  ): Promise<void> {
+    const existingProjects = await getRecentProjectRecords();
+    const existingProject = existingProjects.find(
+      (project) =>
+        project.videoName === videoFile.name &&
+        project.videoSize === videoFile.size &&
+        project.videoLastModified === videoFile.lastModified,
+    );
+    const sidecarData = sidecarFile
+      ? await sidecarFile.text()
+      : existingProject?.sidecarData;
+
+    await saveRecentProjectRecord({
+      id: existingProject?.id ?? crypto.randomUUID(),
+      videoName: videoFile.name,
+      sidecarName: sidecarFile?.name ?? existingProject?.sidecarName ?? null,
+      videoHandle: existingProject?.videoHandle ?? null,
+      sidecarHandle: existingProject?.sidecarHandle ?? null,
+      videoFile,
+      videoSize: videoFile.size,
+      videoLastModified: videoFile.lastModified,
+      sidecarData,
+      lastOpened: Date.now(),
+    });
+  }
+
   export async function restoreRecentProject(
     project: RecentProject,
     openFiles: (video: File, sidecar: File | null) => Promise<void>,
   ): Promise<void> {
     await openRecentProjectFiles(project, openFiles);
+    if (!project.videoHandle) {
+      throw new Error('This recent project needs the video selected again');
+    }
     await rememberRecentProject(project.videoHandle, project.sidecarHandle);
   }
 
@@ -205,6 +256,9 @@ namespace Loci {
     project: RecentProject,
     openFiles: (video: File, sidecar: File | null) => Promise<void>,
   ): Promise<void> {
+    if (!project.videoHandle) {
+      throw new Error('This recent project needs the video selected again');
+    }
     const video = await getReadableFile(project.videoHandle);
     const sidecar = project.sidecarHandle
       ? await getReadableFile(project.sidecarHandle)
@@ -230,6 +284,39 @@ namespace Loci {
     const project = projects.find((item) => item.id === id);
     if (!project) throw new Error('This recent project is no longer available');
 
+    if (!project.videoHandle) {
+      if (project.videoFile) {
+        loadLocalVideoFile(project.videoFile);
+        if (project.sidecarHandle) {
+          const sidecar = await getReadableFile(project.sidecarHandle);
+          const imported = await handleImportFile(
+            sidecar,
+            project.sidecarName ?? sidecar.name,
+          );
+          if (!imported) {
+            state.currentSidecarHandle = null;
+            throw new Error(`Could not load comments from ${sidecar.name}`);
+          }
+        } else {
+          await importStoredSidecar(project);
+        }
+        await rememberFileProject(
+          project.videoFile,
+          project.sidecarData
+            ? new File(
+                [project.sidecarData],
+                project.sidecarName ?? 'chapters.json',
+                { type: 'application/json' },
+              )
+            : null,
+        );
+        return;
+      }
+
+      requestRecentProjectVideo(id);
+      return;
+    }
+
     await restoreRecentProject(project, async (video, sidecar) => {
       loadLocalVideoFile(video, project.videoHandle, project.sidecarHandle);
       if (sidecar) {
@@ -241,8 +328,62 @@ namespace Loci {
           state.currentSidecarHandle = null;
           throw new Error(`Could not load comments from ${sidecar.name}`);
         }
+      } else if (project.sidecarData) {
+        await importStoredSidecar(project);
       }
     });
+  }
+
+  async function importStoredSidecar(project: RecentProject): Promise<void> {
+    if (!project.sidecarData) return;
+    const sidecar = new File(
+      [project.sidecarData],
+      project.sidecarName ?? 'chapters.json',
+      { type: 'application/json' },
+    );
+    const imported = await handleImportFile(sidecar);
+    if (!imported) {
+      throw new Error(`Could not load comments from ${sidecar.name}`);
+    }
+  }
+
+  export async function openRecentProjectFromFile(
+    videoFile: File,
+  ): Promise<boolean> {
+    const projectId = pendingRecentProjectId;
+    if (!projectId) return false;
+    pendingRecentProjectId = null;
+
+    const projects = await getRecentProjectRecords();
+    const project = projects.find((item) => item.id === projectId);
+    if (!project) throw new Error('This recent project is no longer available');
+
+    if (videoFile.name.toLowerCase() !== project.videoName.toLowerCase()) {
+      throw new Error(`Choose the matching video: ${project.videoName}`);
+    }
+
+    loadLocalVideoFile(videoFile);
+    await importStoredSidecar(project);
+    await rememberFileProject(
+      videoFile,
+      project.sidecarData
+        ? new File(
+            [project.sidecarData],
+            project.sidecarName ?? 'chapters.json',
+            { type: 'application/json' },
+          )
+        : null,
+    );
+    return true;
+  }
+
+  export function requestRecentProjectVideo(id: string): void {
+    pendingRecentProjectId = id;
+    els.videoFileInput.click();
+  }
+
+  export function cancelRecentProjectVideoSelection(): void {
+    pendingRecentProjectId = null;
   }
 
   export async function deleteRecentProject(id: string): Promise<void> {
@@ -322,15 +463,23 @@ namespace Loci {
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.projectId = project.id;
+        button.dataset.requiresVideo = String(
+          !project.videoHandle && !project.videoFile,
+        );
         button.className = 'min-w-0 flex-1 px-2 py-1 text-left';
         const title = document.createElement('span');
         title.className = 'block truncate text-sm font-medium text-slate-800';
         title.textContent = project.videoName;
         const details = document.createElement('span');
         details.className = 'mt-1 block text-xs text-slate-500';
-        details.textContent = project.sidecarName
-          ? `Video and ${project.sidecarName}`
-          : 'Video only';
+        details.textContent =
+          project.videoHandle || project.videoFile
+            ? project.sidecarName
+              ? `Video and ${project.sidecarName}`
+              : 'Video only'
+            : project.sidecarName
+              ? `Select video to reopen · ${project.sidecarName}`
+              : 'Select video to reopen';
         button.append(title, details);
         const deleteButton = document.createElement('button');
         deleteButton.type = 'button';
