@@ -12,6 +12,10 @@ const chaptersSource = await readFile(
   new URL('../src/chapters.ts', import.meta.url),
   'utf8',
 );
+const mediaSource = await readFile(
+  new URL('../src/media.ts', import.meta.url),
+  'utf8',
+);
 const mainSource = await readFile(
   new URL('../src/main.ts', import.meta.url),
   'utf8',
@@ -27,8 +31,10 @@ function createElement() {
     innerHTML: '',
     classList: {
       hidden: false,
+      mobileEditOpen: false,
       toggle(name, force) {
-        this.hidden = force ?? !this.hidden;
+        const key = name === 'hidden' ? 'hidden' : 'mobileEditOpen';
+        this[key] = force ?? !this[key];
       },
     },
   };
@@ -64,11 +70,14 @@ function createPlaybackContext() {
     matchMode: 'ANY',
     searchQuery: '',
     activeChapterId: 'ch-1',
+    isEditingComment: false,
   };
   const scrolledCards = [];
   const els = {
     currentTimeBadge: createElement(),
     authorCommentEditor: createElement(),
+    btnEditComment: createElement(),
+    btnFullscreen: createElement(),
     authorCommentInput: {
       value: '',
       innerHTML: '',
@@ -132,7 +141,7 @@ function createPlaybackContext() {
     },
   };
 
-  for (const source of [tagsSource, chaptersSource]) {
+  for (const source of [tagsSource, chaptersSource, mediaSource]) {
     const compiled = ts.transpileModule(source, {
       compilerOptions: {
         target: ts.ScriptTarget.ES2020,
@@ -153,8 +162,11 @@ function createPlaybackContext() {
     'replaceTagSuggestion',
     'renderChapters',
     'saveActiveChapterComment',
+    'cancelCommentEdit',
+    'toggleTagFilter',
     'isEditableKeyboardTarget',
     'setPlaybackSpeed',
+    'enterVideoFullscreen',
     'handleKeyboardShortcut',
     'updatePlayThroughForUnsavedComment',
     'updateChapterCommentEditor',
@@ -204,6 +216,21 @@ test('chapter sidebar shows chapter comments and tags without a duplicate spotli
   assert.doesNotMatch(
     appMarkup,
     /id="activeChapterPanel"|id="activeChapterTitle"|id="activeChapterComment"/,
+  );
+});
+
+test('tapping a tag in a chapter comment filters the review list', () => {
+  const { app, els } = createPlaybackContext();
+
+  app.renderChapters();
+  app.toggleTagFilter('#opening');
+
+  assert.match(mainSource, /closest<HTMLElement>\('\[data-inline-tag\]'\)/);
+  assert.match(els.chapterList.innerHTML, /First note/);
+  assert.doesNotMatch(els.chapterList.innerHTML, /Second note/);
+  assert.deepEqual(
+    app.getFilteredChapters().map(({ id }) => id),
+    ['ch-1'],
   );
 });
 
@@ -379,7 +406,29 @@ test('playback speed accepts supported rates and falls back to normal speed', ()
   assert.equal(els.videoPlayer.playbackRate, 1);
 });
 
-test('comment editing is always available for an open chapter and hidden without one', () => {
+test('full-screen playback uses iOS Safari support and the standard API fallback', async () => {
+  const { app, els } = createPlaybackContext();
+  let iosFullscreenCalls = 0;
+  els.videoPlayer.webkitEnterFullscreen = () => {
+    iosFullscreenCalls += 1;
+  };
+  await app.enterVideoFullscreen();
+  assert.equal(iosFullscreenCalls, 1);
+
+  let standardFullscreenCalls = 0;
+  els.videoPlayer.webkitEnterFullscreen = undefined;
+  els.videoPlayer.requestFullscreen = async () => {
+    standardFullscreenCalls += 1;
+  };
+  await app.enterVideoFullscreen();
+  assert.equal(standardFullscreenCalls, 1);
+  assert.match(mainSource, /btnFullscreen\.addEventListener\('click'/);
+
+  els.videoPlayer.requestFullscreen = undefined;
+  await assert.rejects(app.enterVideoFullscreen(), /not supported/);
+});
+
+test('mobile comment editing stays out of review until explicitly opened', () => {
   const { app, els } = createPlaybackContext();
 
   assert.doesNotMatch(
@@ -388,6 +437,23 @@ test('comment editing is always available for an open chapter and hidden without
   );
   app.updateChapterCommentEditor(app.state.chapters[0]);
   assert.equal(els.authorCommentEditor.classList.hidden, false);
+  assert.equal(els.authorCommentEditor.classList.mobileEditOpen, false);
+  assert.match(
+    appMarkup,
+    /#authorCommentEditor:not\(\.mobile-edit-open\)\s*\{\s*display:\s*none;/,
+  );
+  assert.equal(els.btnEditComment.classList.hidden, false);
+  assert.equal(els.authorCommentInput.value, 'First note #opening');
+
+  app.state.isEditingComment = true;
+  app.updateChapterCommentEditor(app.state.chapters[0]);
+  assert.equal(els.authorCommentEditor.classList.mobileEditOpen, true);
+  assert.equal(els.btnEditComment.classList.hidden, true);
+  assert.match(mainSource, /btnEditComment\.addEventListener\('click'/);
+  assert.match(mainSource, /btnCancelCommentEdit\.addEventListener\('click'/);
+
+  app.cancelCommentEdit();
+  assert.equal(els.authorCommentEditor.classList.mobileEditOpen, false);
   assert.equal(els.authorCommentInput.value, 'First note #opening');
 
   app.updateChapterCommentEditor(null);
@@ -434,6 +500,7 @@ test('comment editing saves all tag kinds without changing chapter markers', () 
     comment: 'Keep this moment #camera @John /repeat',
     tags: ['#camera', '@John', '/repeat'],
   });
+  assert.equal(app.state.isEditingComment, false);
   app.state.chapters.push({
     id: 'ch-lowercase',
     timestamp: 30,
@@ -507,7 +574,7 @@ test('a loaded video warns when it has no chapters and clears the warning when c
   assert.equal(els.chapterWarning.classList.hidden, true);
 });
 
-test('disabling play-through loops the active chapter, and enabling it advances chapters', () => {
+test('play-through control selects chapter looping or filtered playback', () => {
   const { app, els } = createPlaybackContext();
   app.updateChapterCommentEditor(app.state.chapters[0]);
   els.playThroughChaptersToggle.checked = false;
@@ -531,7 +598,7 @@ test('disabling play-through loops the active chapter, and enabling it advances 
   assert.equal(els.videoPlayer.currentTime, 10);
   assert.equal(els.videoPlayer.playCalls, 1);
   assert.match(appMarkup, /id="playThroughChaptersToggle"/);
-  assert.match(appMarkup, /Play through chapters/);
+  assert.match(appMarkup, /Play through matches/);
   assert.match(
     appMarkup,
     /When off, playback repeats the current chapter.*When on, playback continues through chapters matching the current filters/,

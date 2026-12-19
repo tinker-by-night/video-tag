@@ -189,7 +189,16 @@ namespace Loci {
 
   export function updateChapterCommentEditor(chapter: Chapter | null): void {
     els.authorCommentEditor.classList.toggle('hidden', chapter === null);
+    els.authorCommentEditor.classList.toggle(
+      'mobile-edit-open',
+      state.isEditingComment,
+    );
+    els.btnEditComment.classList.toggle(
+      'hidden',
+      chapter === null || state.isEditingComment,
+    );
     if (!chapter) {
+      state.isEditingComment = false;
       els.authorCommentInput.value = '';
       updatePlayThroughForUnsavedComment();
       return;
@@ -282,6 +291,7 @@ namespace Loci {
 
     if (current && current.id !== state.activeChapterId) {
       state.activeChapterId = current.id;
+      state.isEditingComment = false;
       renderChapters();
       updateChapterCommentEditor(current);
 
@@ -328,8 +338,14 @@ namespace Loci {
     if (!chapter) return false;
     chapter.comment = comment.trim();
     chapter.tags = extractTags(chapter.comment, '');
+    state.isEditingComment = false;
     renderAll();
     return true;
+  }
+
+  export function cancelCommentEdit(): void {
+    state.isEditingComment = false;
+    renderAll();
   }
 
   // Actions
@@ -355,6 +371,19 @@ namespace Loci {
   export function jumpToChapter(chapterId: string, autoPlay = true): void {
     const ch = state.chapters.find((c) => c.id === chapterId);
     if (!ch) return;
+    if (chapterId !== state.activeChapterId && state.isEditingComment) {
+      const activeChapter = state.chapters.find(
+        (chapter) => chapter.id === state.activeChapterId,
+      );
+      if (
+        activeChapter &&
+        els.authorCommentInput.value !== activeChapter.comment
+      ) {
+        showToast('Save or cancel the comment edit before changing chapters');
+        return;
+      }
+      state.isEditingComment = false;
+    }
     state.activeChapterId = ch.id;
     els.currentTimeBadge.textContent = `Chapter ${state.chapters.findIndex((chapter) => chapter.id === ch.id) + 1}`;
     if (!els.videoPlayer.classList.contains('hidden')) {

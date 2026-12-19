@@ -29,7 +29,11 @@ const appMarkup = await readFile(
   'utf8',
 );
 
-function createMediaContext({ indexedDB, storage = new Map() } = {}) {
+function createMediaContext({
+  indexedDB,
+  storage = new Map(),
+  navigator = { userAgent: '', platform: '', maxTouchPoints: 0 },
+} = {}) {
   const hiddenStates = new Map();
   const createdUrls = new Map();
   const anchors = [];
@@ -71,6 +75,7 @@ function createMediaContext({ indexedDB, storage = new Map() } = {}) {
   };
   const els = {
     videoFileInput: clickedVideoInput,
+    btnFullscreen: workspaceElement('fullscreen'),
     videoHeaderActions: workspaceElement('header'),
     videoUtilityBar: workspaceElement('utility'),
     chapterSidebar: workspaceElement('sidebar'),
@@ -86,7 +91,7 @@ function createMediaContext({ indexedDB, storage = new Map() } = {}) {
       innerHTML: '',
     },
   };
-  const window = {};
+  const window = { navigator };
   if (indexedDB) window.indexedDB = indexedDB;
   const context = {
     Loci: { state, els },
@@ -160,6 +165,7 @@ function createMediaContext({ indexedDB, storage = new Map() } = {}) {
   context.extractTags = context.Loci.extractTags;
   for (const name of [
     'rememberRecentProject',
+    'rememberFileProject',
     'deleteRecentProject',
     'chooseImportFile',
     'openRecentProject',
@@ -557,6 +563,50 @@ test('selecting only a video does not open a second picker and saves a video-onl
   assert.equal(app.state.currentVideoName, 'review.mp4');
   assert.equal(indexedDB.records.size, 1);
   assert.equal(indexedDB.records.get('recent-id').sidecarHandle, null);
+});
+
+test('iPhone recent projects retain JSON metadata without storing the video', async () => {
+  const indexedDB = createIndexedDbMock();
+  const { app, els } = createMediaContext({
+    indexedDB,
+    navigator: {
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
+      platform: 'iPhone',
+      maxTouchPoints: 5,
+    },
+  });
+  const videoFile = {
+    name: 'review.mp4',
+    size: 1024 * 1024 * 500,
+    lastModified: 1,
+  };
+  const sidecarFile = {
+    name: 'review.json',
+    text: async () => '{"chapters":[]}',
+  };
+
+  await app.rememberFileProject(videoFile, sidecarFile);
+  await app.renderRecentProjects();
+
+  const project = indexedDB.records.get('recent-id');
+  assert.equal(project.videoFile, undefined);
+  assert.equal(project.videoSize, videoFile.size);
+  assert.equal(project.sidecarData, '{"chapters":[]}');
+  assert.equal(
+    els.recentProjectsList.children[0].children[0].dataset.requiresVideo,
+    'true',
+  );
+  assert.equal(
+    els.recentProjectsList.children[0].children[0].children[1].textContent,
+    'Select video to reopen · review.json',
+  );
+});
+
+test('iPhone setup instructions explain the Files workflow and direct-link limits', () => {
+  assert.match(appMarkup, /id="iphoneFileInstructions"/);
+  assert.match(appMarkup, /save the video and JSON from their shared links/);
+  assert.match(appMarkup, /Shared Drive links cannot be played directly/);
+  assert.match(appMarkup, /H\.264 MP4 or a\s+compatible MOV/);
 });
 
 test('importing JSON for a recent video saves it as the project sidecar for reopening', async () => {

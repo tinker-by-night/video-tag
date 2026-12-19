@@ -34,6 +34,26 @@ The TypeScript is split into `state.ts`, `tags.ts`, `chapters.ts`, `mp4-chapters
 
 Chapter comments are loaded from and exported to a JSON sidecar named after the video: `review.mp4` uses `review.json`. When starting a project, select the video and its JSON together in the file picker; a single selected JSON can be paired even if its name differs. Selecting only a video opens it without prompting for another file; use Import to load a JSON file afterward. In browsers with local file access, importing while a video is open also saves the JSON handle with that recent project. After a comment is committed, Loci keeps a recovery copy in browser storage and automatically updates the selected JSON sidecar when write permission is granted. If no sidecar is selected or permission is declined, comments can still be recovered by reopening the same video in the same browser; export JSON for a portable copy.
 
-Loci saves recent projects in IndexedDB. When the File System Access API is available, Loci retains the selected file handles and reopens the video and sidecar directly; the browser may ask for permission again. When files are selected through the standard file picker, Loci stores the selected video file and imported JSON in browser storage so recent projects reopen without another picker. This local copy uses browser storage quota and is never uploaded; deleting the recent project removes its stored copy.
+Loci saves recent projects in IndexedDB. When the File System Access API is available, Loci retains the selected file handles and reopens the video and sidecar directly; the browser may ask for permission again. When files are selected through the standard file picker, Loci stores the selected video file and imported JSON in browser storage so recent projects reopen without another picker. On iPhone and iPad, it stores only project metadata and imported JSON; the video must be selected again. These local copies use browser storage quota and are never uploaded; deleting the recent project removes its stored copy.
 
 The chapter parser tests include a compact fixture extracted from the first five chapter samples in the supplied Game 2 video; the full video is not included.
+
+## iPhone and iPad
+
+Loci works in Safari as a static web page; it does not need a server-side
+component or an App Store app. Open the HTTPS-hosted page in Safari, save the
+video and its JSON sidecar from their shared links into the Files app, choose
+the video in Loci, then use **Import** to select the JSON. Google Drive sharing
+pages are not direct video streams and cannot be loaded directly into the
+player. Video and JSON are processed locally and are not uploaded.
+
+Safari supports common H.264 MP4 and compatible MOV files. Recent Projects on
+iPhone and iPad keep the project name and imported JSON, but not a copy of the
+video; select the video again when reopening a recent project. Browser storage
+may still be cleared by iOS, so export JSON for a portable backup.
+
+The review view keeps chapter comments and tappable tag filters available
+beside the inline player. Use **Full screen** for Safari's native full-screen
+video view. Playback speed and **Play through matches** (off loops the current
+chapter) remain in the player controls. Comment editing is tucked behind
+**Edit comment**; save or cancel to return to review.

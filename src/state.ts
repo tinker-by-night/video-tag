@@ -13,6 +13,7 @@ namespace Loci {
     matchMode: 'ANY' | 'ALL';
     searchQuery: string;
     activeChapterId: string | null;
+    isEditingComment: boolean;
     currentVideoUrl: string | null;
     currentVideoName: string | null;
     currentVideoFile: File | null;
@@ -28,6 +29,7 @@ namespace Loci {
     matchMode: 'ANY',
     searchQuery: '',
     activeChapterId: null,
+    isEditingComment: false,
     currentVideoUrl: null,
     currentVideoName: null,
     currentVideoFile: null,
@@ -82,6 +84,7 @@ namespace Loci {
     videoEmptyState: getElement('videoEmptyState'),
     chapterWarning: getElement('chapterWarning'),
     videoDropZone: getElement('videoDropZone'),
+    btnFullscreen: getElement<HTMLButtonElement>('btnFullscreen'),
     loadedVideoName: getElement('loadedVideoName'),
     videoFileInput: getElement<HTMLInputElement>('videoFileInput'),
     dataFileInput: getElement<HTMLInputElement>('dataFileInput'),
@@ -97,6 +100,8 @@ namespace Loci {
     authorCommentEditor: getElement('authorCommentEditor'),
     authorCommentInput,
     tagSuggestions: getElement('tagSuggestions'),
+    btnEditComment: getElement<HTMLButtonElement>('btnEditComment'),
+    btnCancelCommentEdit: getElement<HTMLButtonElement>('btnCancelCommentEdit'),
     btnSaveComment: getElement<HTMLButtonElement>('btnSaveComment'),
     videoUtilityBar: getElement('videoUtilityBar'),
     chapterSidebar: getElement('chapterSidebar'),
