@@ -12,7 +12,12 @@ function createElement() {
   return {
     textContent: '',
     innerHTML: '',
-    classList: { toggle() {} },
+    classList: {
+      hidden: false,
+      toggle(name, force) {
+        this.hidden = force ?? !this.hidden;
+      },
+    },
   };
 }
 
@@ -23,6 +28,7 @@ function createPlaybackContext() {
       { id: 'ch-2', timestamp: 10, title: 'Finale', comment: 'Second note #finale', tags: ['#finale'] },
       { id: 'ch-3', timestamp: 20, title: 'Credits', comment: 'Third note #credits', tags: ['#credits'] },
     ],
+    currentVideoUrl: 'video.mp4',
     mode: 'review',
     selectedTags: new Set(),
     matchMode: 'ANY',
@@ -35,36 +41,21 @@ function createPlaybackContext() {
     activeChapterNum: createElement(),
     activeChapterTime: createElement(),
     activeChapterTitle: createElement(),
-    activeChapterComment: {
-      ...createElement(),
+    activeChapterComment: createElement(),
+    authorModeRadio: { checked: false },
+    reviewModeRadio: { checked: true },
+    authorCommentEditor: createElement(),
+    authorCommentInput: { value: '' },
+    chapterCountBadge: createElement(),
+    btnClearFilters: createElement(),
+    tagFilterBar: createElement(),
+    chapterWarning: {
       classList: {
         toggle(name, hidden) {
-          this[name] = hidden;
+          this.hidden = hidden;
         },
       },
     },
-    chapterCountBadge: createElement(),
-    btnClearFilters: createElement(),
-    authorFormContainer: {
-      ...createElement(),
-      classList: {
-        add() { this.hidden = true; },
-        remove() { this.hidden = false; },
-      },
-    },
-    btnAddAtCurrentTime: createElement(),
-    btnToggleMode: createElement(),
-    editChapterId: { value: '' },
-    inputTimestamp: { value: '', required: true },
-    inputTitle: { value: '', required: true },
-    inputComment: { value: '', focus() {}, setAttribute() {} },
-    tagSuggestions: { innerHTML: '', classList: { add() {} } },
-    chapterMetadataFields: { classList: { add() {}, remove() {} } },
-    btnCancelEdit: { classList: { add() {}, remove() {} } },
-    formHeading: createElement(),
-    btnSaveChapter: createElement(),
-    btnModeEdit: createElement(),
-    btnModeReview: createElement(),
     chapterList: {
       innerHTML: '',
       querySelector() {
@@ -91,6 +82,7 @@ function createPlaybackContext() {
     state,
     els,
     document: {
+      getElementById: () => null,
       createElement: () => ({
         set textContent(value) {
           this.innerHTML = String(value)
@@ -108,22 +100,18 @@ function createPlaybackContext() {
     }).outputText;
     vm.runInNewContext(compiled, context);
   }
+  context.extractTags = context.ChapterVault.extractTags;
   for (const name of [
     'clearAllFilters',
     'escapeHtml',
-    'extractTags',
     'formatTime',
     'getTagBadgeClasses',
     'normalizeTag',
     'renderCommentWithClickableTags',
     'renderChapters',
-    'resetForm',
-    'hideTagSuggestions',
-    'populateChapterEditor',
+    'saveActiveChapterComment',
     'setMode',
-    'startEditingChapter',
     'updateActiveChapterSpotlight',
-    'updateChapterComment',
     'jumpToChapter',
     'jumpRelativeChapter',
     'handlePlaybackTimeUpdate',
@@ -148,28 +136,13 @@ test('playback chapter transitions update the active chapter comment', () => {
   assert.equal(scrolledCards.length, 1);
 });
 
-test('Next updates the comment authoring form to the selected chapter', () => {
+test('Next selects the next chapter for review', () => {
   const { app, els } = createPlaybackContext();
-  app.state.mode = 'edit';
 
   app.jumpRelativeChapter(1);
 
   assert.equal(app.state.activeChapterId, 'ch-2');
-  assert.equal(els.editChapterId.value, 'ch-2');
-  assert.equal(els.formHeading.textContent, 'Chapter 2 Comments');
-  assert.equal(els.inputComment.value, 'Second note #finale');
-});
-
-test('editing a chapter moves legacy separate tags into the comment text', () => {
-  const { app, els } = createPlaybackContext();
-  const chapter = app.state.chapters[0];
-  chapter.comment = 'First note';
-  chapter.tags = ['#opening', '@sam'];
-  app.state.mode = 'edit';
-
-  app.jumpToChapter(chapter.id, false);
-
-  assert.equal(els.inputComment.value, 'First note\n#opening @sam');
+  assert.equal(els.videoPlayer.currentTime, 10);
 });
 
 test('chapter sidebar shows comment tags only once', () => {
@@ -185,18 +158,68 @@ test('chapter sidebar shows comment tags only once', () => {
   assert.doesNotMatch(appMarkup, /id="activeChapterTags"/);
 });
 
-test('active chapter comment is displayed only in review mode, not alongside the editable comment', () => {
+test('chapter cards do not expose chapter creation or deletion controls', () => {
   const { app, els } = createPlaybackContext();
 
-  app.setMode('edit');
-  assert.equal(els.btnToggleMode.textContent, 'Review');
-  assert.equal(els.authorFormContainer.classList.hidden, false);
-  assert.equal(els.activeChapterComment.classList.hidden, true);
-  assert.equal(els.inputComment.value, 'First note #opening');
+  app.renderChapters();
+
+  assert.doesNotMatch(els.chapterList.innerHTML, /data-edit-id|data-delete-id/);
+  assert.doesNotMatch(appMarkup, /btnAddAtCurrentTime|btnDeleteChapter/i);
+});
+
+test('Author and Review radio controls switch between comment editing and review display', () => {
+  const { app, els } = createPlaybackContext();
+
+  assert.match(appMarkup, /type="radio"[^>]*value="author"/);
+  assert.match(appMarkup, /type="radio"[^>]*value="review"/);
+
+  app.setMode('author');
+  assert.equal(app.state.mode, 'author');
+  assert.equal(els.authorModeRadio.checked, true);
+  assert.equal(els.reviewModeRadio.checked, false);
+  assert.equal(els.authorCommentEditor.classList.hidden, false);
+  assert.equal(els.authorCommentInput.value, 'First note #opening');
 
   app.setMode('review');
-  assert.equal(els.btnToggleMode.textContent, 'Authoring');
-  assert.equal(els.activeChapterComment.classList.hidden, false);
+  assert.equal(app.state.mode, 'review');
+  assert.equal(els.authorModeRadio.checked, false);
+  assert.equal(els.reviewModeRadio.checked, true);
+  assert.equal(els.authorCommentEditor.classList.hidden, true);
+});
+
+test('Author mode saves comments to the selected chapter without changing its chapter markers', () => {
+  const { app, els } = createPlaybackContext();
+  els.authorCommentInput.value = 'Keep this moment #camera @sam';
+
+  assert.equal(app.saveActiveChapterComment(els.authorCommentInput.value), true);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(app.state.chapters[0])),
+    {
+      id: 'ch-1',
+      timestamp: 0,
+      title: 'Opening',
+      comment: 'Keep this moment #camera @sam',
+      tags: ['#camera', '@sam'],
+    },
+  );
+  app.state.activeChapterId = null;
+  assert.equal(app.saveActiveChapterComment('No selection'), false);
+});
+
+test('a loaded video warns when it has no chapters and clears the warning when chapters are available', () => {
+  const { app, els } = createPlaybackContext();
+  app.state.chapters = [];
+  app.state.activeChapterId = null;
+
+  app.renderAll();
+
+  assert.equal(els.chapterWarning.classList.hidden, false);
+
+  app.state.chapters = [{ id: 'ch-1', timestamp: 0, title: 'Opening', comment: '', tags: [] }];
+  app.state.activeChapterId = 'ch-1';
+  app.renderAll();
+
+  assert.equal(els.chapterWarning.classList.hidden, true);
 });
 
 test('disabling play-through loops the active chapter, and enabling it advances chapters', () => {

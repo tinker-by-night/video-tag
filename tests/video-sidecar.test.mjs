@@ -58,7 +58,6 @@ function createMediaContext() {
     readMp4Chapters: async () => [],
     showToast() {},
     renderAll() {},
-    resetForm() {},
     FileReader: class {
       readAsText(file) {
         this.result = file.contents;
@@ -101,6 +100,8 @@ test('landing page hides video-only controls and keeps only video-opening action
   assert.match(appMarkup, /id="btnPickLocalVideo"/);
   assert.match(appMarkup, /id="btnLandingOpenUrl"/);
   assert.doesNotMatch(appMarkup, /id="btnEmptyImportData"/);
+  assert.match(appMarkup, /Choose a video that already has chapter markers/);
+  assert.match(appMarkup, /id="chapterWarning" role="alert"/);
 });
 
 test('only the JSON file matching the selected video can load its chapters', () => {

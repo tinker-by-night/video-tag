@@ -11,7 +11,7 @@ namespace ChapterVault {
     chapters: Chapter[];
     selectedTags: Set<string>;
     matchMode: 'ANY' | 'ALL';
-    mode: 'review' | 'edit';
+    mode: 'author' | 'review';
     searchQuery: string;
     activeChapterId: string | null;
     currentVideoUrl: string | null;
@@ -40,25 +40,15 @@ namespace ChapterVault {
   export const els = {
     videoPlayer: getElement<HTMLVideoElement>('videoPlayer'),
     videoEmptyState: getElement('videoEmptyState'),
+    chapterWarning: getElement('chapterWarning'),
     videoDropZone: getElement('videoDropZone'),
     loadedVideoName: getElement('loadedVideoName'),
     videoFileInput: getElement<HTMLInputElement>('videoFileInput'),
     dataFileInput: getElement<HTMLInputElement>('dataFileInput'),
     sidecarFileInput: getElement<HTMLInputElement>('sidecarFileInput'),
     videoHeaderActions: getElement('videoHeaderActions'),
-    authorFormContainer: getElement('authorFormContainer'),
-    chapterForm: getElement<HTMLFormElement>('chapterForm'),
-    formHeading: getElement('formHeading'),
-    chapterMetadataFields: getElement('chapterMetadataFields'),
-    editChapterId: getElement<HTMLInputElement>('editChapterId'),
-    inputTimestamp: getElement<HTMLInputElement>('inputTimestamp'),
-    inputTitle: getElement<HTMLInputElement>('inputTitle'),
-    inputComment: getElement<HTMLTextAreaElement>('inputComment'),
-    tagSuggestions: getElement('tagSuggestions'),
-    btnSaveChapter: getElement<HTMLButtonElement>('btnSaveChapter'),
-    btnCancelEdit: getElement<HTMLButtonElement>('btnCancelEdit'),
-    btnUseCurrentTime: getElement<HTMLButtonElement>('btnUseCurrentTime'),
-    btnAddAtCurrentTime: getElement<HTMLButtonElement>('btnAddAtCurrentTime'),
+    authorModeRadio: getElement<HTMLInputElement>('authorModeRadio'),
+    reviewModeRadio: getElement<HTMLInputElement>('reviewModeRadio'),
     chapterList: getElement('chapterList'),
     chapterCountBadge: getElement('chapterCountBadge'),
     tagFilterBar: getElement('tagFilterBar'),
@@ -70,6 +60,9 @@ namespace ChapterVault {
     activeChapterTime: getElement('activeChapterTime'),
     activeChapterTitle: getElement('activeChapterTitle'),
     activeChapterComment: getElement('activeChapterComment'),
+    authorCommentEditor: getElement('authorCommentEditor'),
+    authorCommentInput: getElement<HTMLTextAreaElement>('authorCommentInput'),
+    btnSaveComment: getElement<HTMLButtonElement>('btnSaveComment'),
     activeChapterPanel: getElement('activeChapterPanel'),
     videoUtilityBar: getElement('videoUtilityBar'),
     chapterSidebar: getElement('chapterSidebar'),
@@ -80,7 +73,6 @@ namespace ChapterVault {
     btnNextChapter: getElement<HTMLButtonElement>('btnNextChapter'),
     btnOpenVideoModal: getElement<HTMLButtonElement>('btnOpenVideoModal'),
     btnLandingOpenUrl: getElement<HTMLButtonElement>('btnLandingOpenUrl'),
-    btnToggleMode: getElement<HTMLButtonElement>('btnToggleMode'),
     btnCloseVideoModal: getElement<HTMLButtonElement>('btnCloseVideoModal'),
     videoModal: getElement('videoModal'),
     btnModalPickFile: getElement<HTMLButtonElement>('btnModalPickFile'),
