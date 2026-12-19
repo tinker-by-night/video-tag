@@ -29,7 +29,6 @@ function createPlaybackContext() {
       { id: 'ch-3', timestamp: 20, title: 'Credits', comment: 'Third note #credits', tags: ['#credits'] },
     ],
     currentVideoUrl: 'video.mp4',
-    mode: 'review',
     selectedTags: new Set(),
     matchMode: 'ANY',
     searchQuery: '',
@@ -42,10 +41,8 @@ function createPlaybackContext() {
     activeChapterTime: createElement(),
     activeChapterTitle: createElement(),
     activeChapterComment: createElement(),
-    authorModeRadio: { checked: false },
-    reviewModeRadio: { checked: true },
     authorCommentEditor: createElement(),
-    authorCommentInput: { value: '' },
+    authorCommentInput: { value: '', innerHTML: '', textContent: '', selectionStart: 0 },
     chapterCountBadge: createElement(),
     btnClearFilters: createElement(),
     tagFilterBar: createElement(),
@@ -108,10 +105,10 @@ function createPlaybackContext() {
     'getTagBadgeClasses',
     'normalizeTag',
     'renderCommentWithClickableTags',
+    'renderEditableComment',
     'renderChapters',
     'saveActiveChapterComment',
     'updatePlayThroughForUnsavedComment',
-    'setMode',
     'updateActiveChapterSpotlight',
     'jumpToChapter',
     'jumpRelativeChapter',
@@ -192,29 +189,24 @@ test('tag typeahead suggests existing tags at the active comment token', () => {
   assert.deepEqual(Array.from(app.extractTags('Review @John and @john', '')), ['@John', '@john']);
   assert.match(appMarkup, /id="authorCommentInput"[^>]*aria-autocomplete="list"/);
   assert.match(appMarkup, /id="tagSuggestions" role="listbox"/);
+  assert.match(appMarkup, /id="authorCommentInput"[^>]*contenteditable="true"/);
+  assert.match(appMarkup, /background: #ffffff !important/);
+  assert.match(app.renderEditableComment('Hello @Dylan and #badpass'), /inline-flex.*(?:emerald|indigo).*@Dylan/);
 });
 
-test('Author and Review radio controls switch between comment editing and review display', () => {
+test('comment editing is always available for an open chapter and hidden without one', () => {
   const { app, els } = createPlaybackContext();
 
-  assert.match(appMarkup, /type="radio"[^>]*value="author"/);
-  assert.match(appMarkup, /type="radio"[^>]*value="review"/);
-
-  app.setMode('author');
-  assert.equal(app.state.mode, 'author');
-  assert.equal(els.authorModeRadio.checked, true);
-  assert.equal(els.reviewModeRadio.checked, false);
+  assert.doesNotMatch(appMarkup, /workspaceModeSelector|authorModeRadio|reviewModeRadio/);
+  app.updateActiveChapterSpotlight(app.state.chapters[0]);
   assert.equal(els.authorCommentEditor.classList.hidden, false);
   assert.equal(els.authorCommentInput.value, 'First note #opening');
 
-  app.setMode('review');
-  assert.equal(app.state.mode, 'review');
-  assert.equal(els.authorModeRadio.checked, false);
-  assert.equal(els.reviewModeRadio.checked, true);
+  app.updateActiveChapterSpotlight(null);
   assert.equal(els.authorCommentEditor.classList.hidden, true);
 });
 
-test('Author mode saves comments to the selected chapter without changing its chapter markers', () => {
+test('single-mode comment editing saves the selected chapter without changing its chapter markers', () => {
   const { app, els } = createPlaybackContext();
   els.authorCommentInput.value = 'Keep this moment #camera @John';
 
@@ -242,9 +234,8 @@ test('Author mode saves comments to the selected chapter without changing its ch
   assert.equal(app.saveActiveChapterComment('No selection'), false);
 });
 
-test('unsaved author comments disable play-through and restore its previous setting when saved', () => {
+test('unsaved comments disable play-through and restore its previous setting when saved', () => {
   const { app, els } = createPlaybackContext();
-  app.setMode('author');
   els.authorCommentInput.value = 'Draft note';
   app.updatePlayThroughForUnsavedComment();
 
@@ -265,10 +256,9 @@ test('unsaved author comments disable play-through and restore its previous sett
   assert.equal(els.playThroughChaptersToggle.disabled, false);
 });
 
-test('resolving an unsaved author comment preserves a previously unchecked play-through setting', () => {
+test('resolving an unsaved comment preserves a previously unchecked play-through setting', () => {
   const { app, els } = createPlaybackContext();
   els.playThroughChaptersToggle.checked = false;
-  app.setMode('author');
   els.authorCommentInput.value = 'Draft note';
   app.updatePlayThroughForUnsavedComment();
   assert.equal(els.playThroughChaptersToggle.disabled, true);

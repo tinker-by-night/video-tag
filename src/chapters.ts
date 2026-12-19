@@ -132,9 +132,8 @@ namespace ChapterVault {
 
     // Render Active Chapter Spotlight Panel below video
     export function updateActiveChapterSpotlight(chapter: Chapter | null): void {
-    const authoring = state.mode === 'author' && chapter !== null;
-    els.authorCommentEditor.classList.toggle('hidden', !authoring);
-    els.activeChapterComment.classList.toggle('hidden', authoring);
+    els.authorCommentEditor.classList.toggle('hidden', chapter === null);
+    els.activeChapterComment.classList.toggle('hidden', chapter !== null);
     if (!chapter) {
         els.activeChapterNum.textContent = 'Chapter —';
         els.activeChapterTime.textContent = '00:00';
@@ -150,13 +149,13 @@ namespace ChapterVault {
     els.activeChapterTitle.textContent = chapter.title;
     els.activeChapterComment.innerHTML = renderCommentWithClickableTags(chapter.comment || '');
     els.authorCommentInput.value = chapter.comment || '';
+    els.authorCommentInput.innerHTML = renderEditableComment(chapter.comment || '');
     updatePlayThroughForUnsavedComment();
     }
 
     export function updatePlayThroughForUnsavedComment(): void {
     const activeChapter = state.chapters.find((chapter) => chapter.id === state.activeChapterId);
     const hasUnsavedComment =
-        state.mode === 'author' &&
         activeChapter !== undefined &&
         els.authorCommentInput.value !== activeChapter.comment;
 
@@ -252,13 +251,6 @@ namespace ChapterVault {
         ? `Chapter ${state.chapters.findIndex((c) => c.id === active.id) + 1}`
         : 'No chapter';
     els.chapterWarning.classList.toggle('hidden', !state.currentVideoUrl || state.chapters.length > 0);
-    }
-
-    export function setMode(mode: 'author' | 'review'): void {
-    state.mode = mode;
-    els.authorModeRadio.checked = mode === 'author';
-    els.reviewModeRadio.checked = mode === 'review';
-    updateActiveChapterSpotlight(state.chapters.find((chapter) => chapter.id === state.activeChapterId) ?? null);
     }
 
     export function saveActiveChapterComment(comment: string): boolean {

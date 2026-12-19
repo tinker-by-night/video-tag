@@ -106,4 +106,13 @@ namespace ChapterVault {
         return `${lead}<button type="button" data-inline-tag="${escapeHtml(normalized)}" class="inline-tag inline-flex items-center px-1.5 py-0.25 mx-0.5 rounded-full text-[10px] font-medium border transition ${cls}">${escapeHtml(tag)}</button>`;
     });
     }
+
+    export function renderEditableComment(comment: string): string {
+    const escaped = escapeHtml(comment || '');
+    return escaped.replace(/(^|\s)([#@/][a-zA-Z0-9_-]+)/g, (_, lead, tag) => {
+        const normalized = normalizeTag(tag);
+        const cls = getTagBadgeClasses(normalized);
+        return `${lead}<span class="inline-flex items-center px-1.5 py-0.25 mx-0.5 rounded-full text-[10px] font-medium border ${cls}">${escapeHtml(tag)}</span>`;
+    });
+    }
 }

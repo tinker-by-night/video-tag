@@ -2,6 +2,43 @@ namespace ChapterVault {
   let tagSuggestionRange: { start: number; end: number } | null = null;
   let activeTagSuggestionIndex = 0;
 
+  function getCommentEditorCaret(): number {
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) return els.authorCommentInput.textContent?.length ?? 0;
+    const range = selection.getRangeAt(0);
+    if (!els.authorCommentInput.contains(range.startContainer)) return els.authorCommentInput.textContent?.length ?? 0;
+    const beforeCaret = range.cloneRange();
+    beforeCaret.selectNodeContents(els.authorCommentInput);
+    beforeCaret.setEnd(range.startContainer, range.startOffset);
+    return beforeCaret.toString().length;
+  }
+
+  function setCommentEditorCaret(offset: number): void {
+    const selection = window.getSelection();
+    if (!selection) return;
+    const walker = document.createTreeWalker(els.authorCommentInput, NodeFilter.SHOW_TEXT);
+    let remaining = offset;
+    let node: Node | null;
+    while ((node = walker.nextNode())) {
+      const length = node.textContent?.length ?? 0;
+      if (remaining <= length) {
+        const range = document.createRange();
+        range.setStart(node, remaining);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        return;
+      }
+      remaining -= length;
+    }
+  }
+
+  function renderCommentEditor(): void {
+    const caret = getCommentEditorCaret();
+    els.authorCommentInput.innerHTML = renderEditableComment(els.authorCommentInput.textContent || '');
+    setCommentEditorCaret(caret);
+  }
+
   function hideTagSuggestions(): void {
     tagSuggestionRange = null;
     els.tagSuggestions.classList.add('hidden');
@@ -48,8 +85,11 @@ namespace ChapterVault {
   function selectTagSuggestion(tag: string): void {
     if (!tagSuggestionRange) return;
     const { start, end } = tagSuggestionRange;
-    els.authorCommentInput.setRangeText(tag, start, end, 'end');
+    const value = els.authorCommentInput.textContent || '';
+    els.authorCommentInput.textContent = value.slice(0, start) + tag + value.slice(end);
+    renderCommentEditor();
     els.authorCommentInput.focus();
+    setCommentEditorCaret(start + tag.length);
     updateTagSuggestions();
   }
 
@@ -57,12 +97,6 @@ namespace ChapterVault {
     // EVENT LISTENERS
     els.btnOpenVideoModal.addEventListener('click', () => els.videoModal.classList.remove('hidden'));
     els.btnLandingOpenUrl.addEventListener('click', () => els.videoModal.classList.remove('hidden'));
-    els.authorModeRadio.addEventListener('change', () => {
-    if (els.authorModeRadio.checked) setMode('author');
-    });
-    els.reviewModeRadio.addEventListener('change', () => {
-    if (els.reviewModeRadio.checked) setMode('review');
-    });
     els.btnSaveComment.addEventListener('click', () => {
     if (!saveActiveChapterComment(els.authorCommentInput.value)) {
         showToast('Select a chapter before saving a comment');
@@ -71,6 +105,7 @@ namespace ChapterVault {
     showToast('Chapter comment saved');
     });
     els.authorCommentInput.addEventListener('input', () => {
+    renderCommentEditor();
     updateTagSuggestions();
     updatePlayThroughForUnsavedComment();
     });

@@ -11,7 +11,6 @@ namespace ChapterVault {
     chapters: Chapter[];
     selectedTags: Set<string>;
     matchMode: 'ANY' | 'ALL';
-    mode: 'author' | 'review';
     searchQuery: string;
     activeChapterId: string | null;
     currentVideoUrl: string | null;
@@ -22,7 +21,6 @@ namespace ChapterVault {
     chapters: [],
     selectedTags: new Set<string>(),
     matchMode: 'ANY',
-    mode: 'review',
     searchQuery: '',
     activeChapterId: null,
     currentVideoUrl: null,
@@ -37,6 +35,35 @@ namespace ChapterVault {
     return element as T;
   }
 
+  interface CommentEditorElement extends HTMLElement {
+    value: string;
+    selectionStart: number;
+  }
+
+  const authorCommentInput = getElement<CommentEditorElement>('authorCommentInput');
+  Object.defineProperties(authorCommentInput, {
+    value: {
+      get(): string {
+        return authorCommentInput.textContent || '';
+      },
+      set(value: string): void {
+        authorCommentInput.textContent = value;
+      },
+    },
+    selectionStart: {
+      get(): number {
+        const selection = document.getSelection();
+        if (!selection || selection.rangeCount === 0) return authorCommentInput.textContent?.length || 0;
+        const range = selection.getRangeAt(0);
+        if (!authorCommentInput.contains(range.startContainer)) return authorCommentInput.textContent?.length || 0;
+        const beforeCaret = range.cloneRange();
+        beforeCaret.selectNodeContents(authorCommentInput);
+        beforeCaret.setEnd(range.startContainer, range.startOffset);
+        return beforeCaret.toString().length;
+      },
+    },
+  });
+
   export const els = {
     videoPlayer: getElement<HTMLVideoElement>('videoPlayer'),
     videoEmptyState: getElement('videoEmptyState'),
@@ -48,8 +75,6 @@ namespace ChapterVault {
     sidecarFileInput: getElement<HTMLInputElement>('sidecarFileInput'),
     projectFileInput: getElement<HTMLInputElement>('projectFileInput'),
     videoHeaderActions: getElement('videoHeaderActions'),
-    authorModeRadio: getElement<HTMLInputElement>('authorModeRadio'),
-    reviewModeRadio: getElement<HTMLInputElement>('reviewModeRadio'),
     chapterList: getElement('chapterList'),
     chapterCountBadge: getElement('chapterCountBadge'),
     tagFilterBar: getElement('tagFilterBar'),
@@ -62,7 +87,7 @@ namespace ChapterVault {
     activeChapterTitle: getElement('activeChapterTitle'),
     activeChapterComment: getElement('activeChapterComment'),
     authorCommentEditor: getElement('authorCommentEditor'),
-    authorCommentInput: getElement<HTMLTextAreaElement>('authorCommentInput'),
+    authorCommentInput,
     tagSuggestions: getElement('tagSuggestions'),
     btnSaveComment: getElement<HTMLButtonElement>('btnSaveComment'),
     activeChapterPanel: getElement('activeChapterPanel'),
