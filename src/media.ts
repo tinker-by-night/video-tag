@@ -12,6 +12,27 @@ namespace ChapterVault {
     els.loadedVideoName.textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(1)} MB • Local)`;
     els.videoModal.classList.add('hidden');
     showToast(`Loaded "${file.name}" locally`);
+
+    const videoUrl = url;
+    void readMp4Chapters(file)
+        .then((chapters) => {
+        if (state.currentVideoUrl !== videoUrl || chapters.length === 0) return;
+        if (state.chapters.length > 0) {
+            showToast(`Found ${chapters.length} embedded chapters; existing chapters were kept`);
+            return;
+        }
+
+        state.chapters = chapters;
+        state.activeChapterId = chapters[0].id;
+        saveToStorage();
+        renderAll();
+        showToast(`Loaded ${chapters.length} embedded chapters`);
+        })
+        .catch((error: unknown) => {
+        if (state.currentVideoUrl !== videoUrl) return;
+        const message = error instanceof Error ? error.message : String(error);
+        showToast(`Could not read embedded chapters: ${message}`);
+        });
     }
 
     export function loadDirectVideoUrl(url: string): void {

@@ -33,10 +33,12 @@ The app is authored in TypeScript under `src/`. Install the build dependency and
 ```sh
 npm install
 npm run typecheck
+npm test
 npm run build
 ```
 
 The build writes `dist/index.html` and a bundled classic script at `dist/main.js`. Open `dist/index.html` directly in a browser or ZIP the contents of `dist/` for distribution; no server or runtime installation is required. Tailwind CSS and fonts are loaded from their CDNs, so internet access is needed for those styling assets.
 
-The TypeScript is split into `state.ts`, `tags.ts`, `chapters.ts`, `media.ts`, and `main.ts`. The build bundles these into a single script so it remains compatible with browsers' `file://` restrictions on JavaScript modules.
+The TypeScript is split into `state.ts`, `tags.ts`, `chapters.ts`, `mp4-chapters.ts`, `media.ts`, and `main.ts`. Locally loaded MP4 files have their embedded QuickTime chapter tracks read on-device and added to the chapter list. The build bundles these into a single script so it remains compatible with browsers' `file://` restrictions on JavaScript modules.
 
+The chapter parser tests include a compact fixture extracted from the first five chapter samples in the supplied Game 2 video; the full video is not included.

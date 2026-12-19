@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "build": "tsc --project tsconfig.json && node scripts/build.mjs",
-    "typecheck": "tsc --project tsconfig.json --noEmit"
+    "typecheck": "tsc --project tsconfig.json --noEmit",
+    "test": "node --test"
   },
   "devDependencies": {
     "typescript": "^5.9.3"
