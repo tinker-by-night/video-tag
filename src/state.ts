@@ -15,6 +15,7 @@ namespace ChapterVault {
     activeChapterId: string | null;
     currentVideoUrl: string | null;
     currentVideoName: string | null;
+    currentVideoHandle: PersistentFileHandle | null;
   }
 
   export const state: AppState = {
@@ -25,6 +26,7 @@ namespace ChapterVault {
     activeChapterId: null,
     currentVideoUrl: null,
     currentVideoName: null,
+    currentVideoHandle: null,
   };
 
   function getElement<T extends HTMLElement>(id: string): T {
@@ -72,8 +74,7 @@ namespace ChapterVault {
     loadedVideoName: getElement('loadedVideoName'),
     videoFileInput: getElement<HTMLInputElement>('videoFileInput'),
     dataFileInput: getElement<HTMLInputElement>('dataFileInput'),
-    sidecarFileInput: getElement<HTMLInputElement>('sidecarFileInput'),
-    projectFileInput: getElement<HTMLInputElement>('projectFileInput'),
+    recentProjectsList: getElement('recentProjectsList'),
     videoHeaderActions: getElement('videoHeaderActions'),
     chapterList: getElement('chapterList'),
     chapterCountBadge: getElement('chapterCountBadge'),
@@ -94,14 +95,10 @@ namespace ChapterVault {
     btnPrevChapter: getElement<HTMLButtonElement>('btnPrevChapter'),
     btnNextChapter: getElement<HTMLButtonElement>('btnNextChapter'),
     btnOpenVideoModal: getElement<HTMLButtonElement>('btnOpenVideoModal'),
-    btnLandingOpenUrl: getElement<HTMLButtonElement>('btnLandingOpenUrl'),
     btnCloseVideoModal: getElement<HTMLButtonElement>('btnCloseVideoModal'),
     videoModal: getElement('videoModal'),
     btnModalPickFile: getElement<HTMLButtonElement>('btnModalPickFile'),
     btnPickLocalVideo: getElement<HTMLButtonElement>('btnPickLocalVideo'),
-    btnOpenExistingJson: getElement<HTMLButtonElement>('btnOpenExistingJson'),
-    directVideoUrl: getElement<HTMLInputElement>('directVideoUrl'),
-    btnLoadUrl: getElement<HTMLButtonElement>('btnLoadUrl'),
     btnExportJson: getElement<HTMLButtonElement>('btnExportJson'),
     btnImportData: getElement<HTMLButtonElement>('btnImportData'),
     btnShortcuts: getElement<HTMLButtonElement>('btnShortcuts'),

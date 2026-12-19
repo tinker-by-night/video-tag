@@ -96,7 +96,6 @@ namespace ChapterVault {
   export function initializeApp(): void {
     // EVENT LISTENERS
     els.btnOpenVideoModal.addEventListener('click', () => els.videoModal.classList.remove('hidden'));
-    els.btnLandingOpenUrl.addEventListener('click', () => els.videoModal.classList.remove('hidden'));
     els.btnSaveComment.addEventListener('click', () => {
     if (!saveActiveChapterComment(els.authorCommentInput.value)) {
         showToast('Select a chapter before saving a comment');
@@ -133,24 +132,38 @@ namespace ChapterVault {
     if (e.target === els.videoModal) els.videoModal.classList.add('hidden');
     });
 
-    els.btnPickLocalVideo.addEventListener('click', () => els.videoFileInput.click());
-    els.btnOpenExistingJson.addEventListener('click', () => els.projectFileInput.click());
-    els.btnModalPickFile.addEventListener('click', () => els.videoFileInput.click());
+    els.btnPickLocalVideo.addEventListener('click', () => {
+    void chooseVideoFile(els.videoFileInput).catch((error: unknown) => {
+        showToast(`Could not open video: ${error instanceof Error ? error.message : String(error)}`);
+    });
+    });
+    els.btnModalPickFile.addEventListener('click', () => {
+    void chooseVideoFile(els.videoFileInput).catch((error: unknown) => {
+        showToast(`Could not open video: ${error instanceof Error ? error.message : String(error)}`);
+    });
+    });
     els.videoFileInput.addEventListener('change', (e) => {
     const input = e.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
-    if (file) loadVideoForProject(file);
+    if (file) loadLocalVideoFile(file);
     });
-    els.videoFileInput.addEventListener('cancel', cancelProjectVideoSelection);
-    els.projectFileInput.addEventListener('change', (e) => {
-    const input = e.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
-    if (file) openProjectFromJson(file);
-    input.value = '';
+    els.recentProjectsList.addEventListener('click', (e) => {
+    const target = e.target as Element;
+    const deleteButton = target.closest<HTMLButtonElement>('[data-delete-project-id]');
+    if (deleteButton) {
+        e.stopPropagation();
+        void deleteRecentProject(deleteButton.dataset.deleteProjectId ?? '').catch((error: unknown) => {
+            showToast(`Could not delete recent project: ${error instanceof Error ? error.message : String(error)}`);
+        });
+        return;
+    }
+    const button = target.closest<HTMLButtonElement>('[data-project-id]');
+    if (!button) return;
+    void openRecentProject(button.dataset.projectId ?? '').catch((error: unknown) => {
+        showToast(`Could not reopen project: ${error instanceof Error ? error.message : String(error)}`);
     });
-    els.btnLoadUrl.addEventListener('click', () => loadDirectVideoUrl(els.directVideoUrl.value));
-
+    });
     // Drag & Drop video loading
     ['dragenter', 'dragover'].forEach((evt) => {
     els.videoDropZone.addEventListener(evt, (e) => {
@@ -173,22 +186,17 @@ namespace ChapterVault {
 
     // Import / Export
     els.btnExportJson.addEventListener('click', exportJson);
-    els.btnImportData.addEventListener('click', () => els.dataFileInput.click());
+    els.btnImportData.addEventListener('click', () => {
+    void chooseImportFile(els.dataFileInput).catch((error: unknown) => {
+        showToast(`Could not import chapter JSON: ${error instanceof Error ? error.message : String(error)}`);
+    });
+    });
     els.dataFileInput.addEventListener('change', (e) => {
     const input = e.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
-    if (file) handleImportFile(file);
+    if (file) void handleImportFile(file);
     input.value = '';
     });
-    els.sidecarFileInput.addEventListener('change', (e) => {
-    const input = e.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
-    const expectedFilename = input.dataset.expectedName;
-    delete input.dataset.expectedName;
-    if (file) handleImportFile(file, expectedFilename);
-    input.value = '';
-    });
-
     // Shortcuts modal
     els.btnShortcuts.addEventListener('click', () => els.shortcutsModal.classList.remove('hidden'));
     els.btnCloseShortcuts.addEventListener('click', () => els.shortcutsModal.classList.add('hidden'));
@@ -264,6 +272,9 @@ namespace ChapterVault {
     }
     });
     renderAll();
+    void renderRecentProjects().catch((error: unknown) => {
+      showToast(`Could not load recent projects: ${error instanceof Error ? error.message : String(error)}`);
+    });
   }
 }
 

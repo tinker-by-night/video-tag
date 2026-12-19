@@ -19,12 +19,12 @@ npm run build
 
 The build writes `dist/index.html` and a bundled classic script at `dist/main.js`. Open `dist/index.html` directly in a browser or ZIP the contents of `dist/` for distribution; no server or runtime installation is required. Tailwind CSS and fonts are loaded from their CDNs, so internet access is needed for those styling assets.
 
-The TypeScript is split into `state.ts`, `tags.ts`, `chapters.ts`, `mp4-chapters.ts`, `media.ts`, and `main.ts`. Locally loaded MP4 files have their embedded QuickTime chapter tracks read on-device. The build bundles these into a single script so it remains compatible with browsers' `file://` restrictions on JavaScript modules.
+The TypeScript is split into `state.ts`, `tags.ts`, `chapters.ts`, `mp4-chapters.ts`, `projects.ts`, `media.ts`, and `main.ts`. Locally loaded MP4 files have their embedded QuickTime chapter tracks read on-device. The build bundles these into a single script so it remains compatible with browsers' `file://` restrictions on JavaScript modules.
 
 ## Chapter JSON sidecars
 
-Chapter comments are loaded from and exported to a JSON sidecar named after the video: `review.mp4` uses `review.json`. When a video is opened, the app asks you to choose that matching JSON file; cancel the picker to continue without it. Browsers cannot search a local folder for sibling files automatically, so the file picker is used to locate the sidecar. Exporting while a video is loaded uses the same filename convention. Chapter data is not restored from browser storage, so a refresh starts with an empty chapter list.
+Chapter comments are loaded from and exported to a JSON sidecar named after the video: `review.mp4` uses `review.json`. When starting a project, select the video and its JSON together in the file picker; a single selected JSON can be paired even if its name differs. Selecting only a video opens it without prompting for another file; use Import to load a JSON file afterward. In browsers with local file access, importing while a video is open also saves the JSON handle with that recent project. Exporting while a video is loaded uses the same filename convention. Chapter data stays in memory; recent project handles are stored in IndexedDB.
 
-To start from an existing sidecar, choose **Open Existing JSON** on the landing page and then select the video with the same basename. ChapterVault opens both files together and checks the filename pair.
+ChapterVault saves both file handles in IndexedDB and lists the project under Recent Projects. Clicking a recent project reopens both files; the browser may ask for permission again. File System Access API support is currently best in Chromium-based desktop browsers. Other browsers can still open video and sidecar manually but cannot provide one-click recent reopening.
 
 The chapter parser tests include a compact fixture extracted from the first five chapter samples in the supplied Game 2 video; the full video is not included.

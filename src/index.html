@@ -219,8 +219,6 @@
   <!-- Hidden file inputs -->
   <input id="videoFileInput" type="file" accept="video/mp4,video/webm,video/quicktime,video/*" class="hidden" />
   <input id="dataFileInput" type="file" accept=".json,application/json" class="hidden" />
-  <input id="sidecarFileInput" type="file" accept=".json,application/json" class="hidden" />
-  <input id="projectFileInput" type="file" accept=".json,application/json" class="hidden" />
 
   <!-- MAIN WORKSPACE -->
   <main class="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
@@ -241,25 +239,25 @@
             Select an MP4, WebM, or MOV file up to 1GB. Plays directly from your device using your browser—<span class="text-emerald-400 font-medium">zero uploads</span>.
           </p>
           <div class="flex flex-wrap items-center justify-center gap-2.5">
-            <button id="btnOpenExistingJson" type="button" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium shadow-lg shadow-emerald-600/25 transition">
-              Open Existing JSON
-            </button>
             <button id="btnPickLocalVideo" type="button" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium shadow-lg shadow-indigo-600/25 transition flex items-center gap-2">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 19a2 2 0 01-2-2V7a2 2 0 012-2h4l2 2h4a2 2 0 012 2v1M5 19h14a2 2 0 002-2v-5a2 2 0 00-2-2H9a2 2 0 00-2 2v5a2 2 0 01-2 2z" />
               </svg>
               Choose Local Video
             </button>
-            <button id="btnLandingOpenUrl" type="button" class="px-4 py-2 rounded-lg bg-studio-800 hover:bg-studio-700 text-slate-200 border border-studio-600 text-xs sm:text-sm font-medium transition">
-              Use a Video Link
-            </button>
           </div>
           <p class="text-[11px] text-slate-500 mt-4">
-            Open an existing <code class="font-mono text-slate-300 bg-studio-800 px-1 py-0.5 rounded">video-name.json</code> first, then choose its matching video. Keep both together in your private folder.
+            Select the video and its matching <code class="font-mono text-slate-300 bg-studio-800 px-1 py-0.5 rounded">video-name.json</code> together to save them as a recent project.
           </p>
           <p class="text-xs text-indigo-300 mt-3">
             Choose a video that already has chapter markers. ChapterVault is for reviewing and commenting on existing chapters, not creating chapter markers.
           </p>
+          <section id="recentProjects" class="mt-6 w-full max-w-2xl">
+            <h2 class="mb-3 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">Recent Projects</h2>
+            <div id="recentProjectsList" class="grid gap-2 text-left">
+              <p class="text-sm text-slate-500">Loading recent projects…</p>
+            </div>
+          </section>
         </div>
 
         <!-- HTML5 Video Element -->
@@ -384,16 +382,6 @@
           </button>
         </div>
 
-        <div class="border-t border-studio-800 pt-4">
-          <label for="directVideoUrl" class="block text-xs font-medium text-slate-300 mb-1.5">Option 2: Direct Private Video URL</label>
-          <p class="text-[11px] text-slate-400 mb-2">Paste a direct streaming link (e.g. a Dropbox <code class="font-mono">?raw=1</code> link or local server URL).</p>
-          <div class="flex gap-2">
-            <input id="directVideoUrl" type="url" placeholder="https://..." class="flex-1 bg-studio-950 border border-studio-700 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
-            <button id="btnLoadUrl" type="button" class="px-3 py-2 rounded-lg bg-studio-800 hover:bg-studio-700 border border-studio-600 text-xs font-medium text-slate-200 transition">
-              Load
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   </div>

@@ -13,6 +13,7 @@
     "src/tags.ts",
     "src/chapters.ts",
     "src/mp4-chapters.ts",
+    "src/projects.ts",
     "src/media.ts",
     "src/main.ts"
   ]

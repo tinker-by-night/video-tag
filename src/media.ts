@@ -1,6 +1,4 @@
 namespace ChapterVault {
-    let pendingProjectJson: File | null = null;
-
     function setVideoWorkspaceVisible(visible: boolean): void {
     const method = visible ? 'remove' : 'add';
     [els.videoHeaderActions, els.videoUtilityBar, els.chapterSidebar]
@@ -22,43 +20,10 @@ namespace ChapterVault {
     renderAll();
     }
 
-    function requestVideoSidecar(videoFilename: string): void {
-    const expectedName = getSidecarFilename(videoFilename);
-    els.sidecarFileInput.dataset.expectedName = expectedName;
-    showToast(`Open ${expectedName} if available; cancel to continue without it`);
-    els.sidecarFileInput.click();
-    }
-
-    export function openProjectFromJson(file: File): void {
-    pendingProjectJson = file;
-    showToast(`Choose the matching video for ${file.name}`);
-    els.videoFileInput.click();
-    }
-
-    export function cancelProjectVideoSelection(): void {
-    pendingProjectJson = null;
-    }
-
-    export function loadVideoForProject(file: File): void {
-    if (!pendingProjectJson) {
-        loadLocalVideoFile(file);
-        return;
-    }
-
-    const sidecar = pendingProjectJson;
-    const expectedSidecar = getSidecarFilename(file.name);
-    if (sidecar.name.toLowerCase() !== expectedSidecar.toLowerCase()) {
-        showToast(`Choose the video that matches ${sidecar.name}`);
-        els.videoFileInput.click();
-        return;
-    }
-
-    pendingProjectJson = null;
-    loadLocalVideoFile(file, false);
-    handleImportFile(sidecar, expectedSidecar);
-    }
-
-    export function loadLocalVideoFile(file: File, promptForSidecar = true): void {
+    export function loadLocalVideoFile(
+      file: File,
+      fileHandle: PersistentFileHandle | null = null,
+    ): void {
     if (!file) return;
     clearVideoChapters();
     setVideoWorkspaceVisible(true);
@@ -68,6 +33,7 @@ namespace ChapterVault {
     const url = URL.createObjectURL(file);
     state.currentVideoUrl = url;
     state.currentVideoName = file.name;
+    state.currentVideoHandle = fileHandle;
     els.videoPlayer.src = url;
     els.videoPlayer.classList.remove('hidden');
     els.videoEmptyState.classList.add('hidden');
@@ -75,7 +41,6 @@ namespace ChapterVault {
     els.videoModal.classList.add('hidden');
     renderAll();
     showToast(`Loaded "${file.name}" locally`);
-    if (promptForSidecar) requestVideoSidecar(file.name);
 
     const videoUrl = url;
     void readMp4Chapters(file)
@@ -96,26 +61,6 @@ namespace ChapterVault {
         const message = error instanceof Error ? error.message : String(error);
         showToast(`Could not read embedded chapters: ${message}`);
         });
-    }
-
-    export function loadDirectVideoUrl(url: string): void {
-    const clean = (url || '').trim();
-    if (!clean) return;
-    clearVideoChapters();
-    setVideoWorkspaceVisible(true);
-    if (state.currentVideoUrl && state.currentVideoUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(state.currentVideoUrl);
-    }
-    state.currentVideoUrl = clean;
-    state.currentVideoName = clean.split(/[?#]/, 1)[0].split('/').pop() || 'video';
-    els.videoPlayer.src = clean;
-    els.videoPlayer.classList.remove('hidden');
-    els.videoEmptyState.classList.add('hidden');
-    els.loadedVideoName.textContent = `Direct Link: ${clean.slice(0, 48)}${clean.length > 48 ? '...' : ''}`;
-    els.videoModal.classList.add('hidden');
-    renderAll();
-    showToast('Loaded video URL');
-    requestVideoSidecar(state.currentVideoName);
     }
 
     // Import / Export
@@ -141,36 +86,33 @@ namespace ChapterVault {
     showToast(`Exported ${filename}`);
     }
 
-    export function handleImportFile(file: File, expectedFilename?: string): void {
-    if (!file) return;
+    export async function handleImportFile(file: File, expectedFilename?: string): Promise<boolean> {
+    if (!file) return false;
     if (expectedFilename && file.name.toLowerCase() !== expectedFilename.toLowerCase()) {
         showToast(`Choose the matching file: ${expectedFilename}`);
-        return;
+        return false;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-        const text = String(reader.result || '');
-        try {
-            const parsed = JSON.parse(text);
-            const list = Array.isArray(parsed) ? parsed : parsed.chapters;
-            if (!Array.isArray(list)) throw new Error('Invalid JSON structure');
-            state.chapters = list.map((item, i) => ({
-            id: item.id || `ch-${Date.now()}-${i}`,
-            timestamp: parseTimestamp(item.timestamp),
-            title: String(item.title || `Chapter ${i + 1}`),
-            comment: String(item.comment || ''),
-            tags: Array.isArray(item.tags) && item.tags.length > 0
-                ? Array.from(new Set([...item.tags.map((tag: unknown) => String(tag)), ...extractTags(item.comment, '')]))
-                : extractTags(item.comment, ''),
-            }));
-            showToast(`Imported ${state.chapters.length} chapters from JSON`);
+    try {
+        const parsed = JSON.parse(await file.text());
+        const list = Array.isArray(parsed) ? parsed : parsed.chapters;
+        if (!Array.isArray(list)) throw new Error('Invalid JSON structure');
+        state.chapters = list.map((item, i) => ({
+        id: item.id || `ch-${Date.now()}-${i}`,
+        timestamp: parseTimestamp(item.timestamp),
+        title: String(item.title || `Chapter ${i + 1}`),
+        comment: String(item.comment || ''),
+        tags: Array.isArray(item.tags) && item.tags.length > 0
+            ? Array.from(new Set([...item.tags.map((tag: unknown) => String(tag)), ...extractTags(item.comment, '')]))
+            : extractTags(item.comment, ''),
+        }));
         state.activeChapterId = state.chapters[0]?.id ?? null;
         state.selectedTags.clear();
         renderAll();
-        } catch (err) {
-        showToast(`Import error: ${err instanceof Error ? err.message : String(err)}`);
-        }
-    };
-    reader.readAsText(file);
+        showToast(`Imported ${state.chapters.length} chapters from JSON`);
+        return true;
+    } catch (error) {
+        showToast(`Import error: ${error instanceof Error ? error.message : String(error)}`);
+        return false;
+    }
     }
 }
