@@ -2,6 +2,9 @@
 
 Loci is a private, local video chapter and tag reviewer. It displays the chapter markers and comments already present in a video or its matching JSON sidecar. Author mode lets you edit comments on existing chapters; it does not create, edit, or delete chapter markers.
 
+See [USER_STORIES.md](./USER_STORIES.md) for the supported user-story
+manifest and priorities.
+
 Choose a video that already has chapter markers. If a loaded video has none, Loci warns that chapter markers need to be added before loading it for review. Use the Author and Review radio controls to edit existing chapter comments or review them.
 
 While an Author-mode comment differs from its saved version, **Play through chapters** is temporarily unchecked and disabled so playback stays on that chapter. Saving or discarding the draft restores the setting that was active before editing.
