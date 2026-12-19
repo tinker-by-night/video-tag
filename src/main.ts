@@ -169,38 +169,9 @@ namespace ChapterVault {
     els.btnPrevChapter.addEventListener('click', () => jumpRelativeChapter(-1));
     els.btnNextChapter.addEventListener('click', () => jumpRelativeChapter(1));
 
-    // Track video playback to highlight active chapter
-    els.videoPlayer.addEventListener('timeupdate', () => {
-    const t = els.videoPlayer.currentTime || 0;
-
-    if (state.chapters.length === 0) {
-        els.currentTimeBadge.textContent = 'No chapter';
-        return;
-    }
-    let current = null;
-    for (let i = 0; i < state.chapters.length; i++) {
-        if (t >= state.chapters[i].timestamp) {
-        current = state.chapters[i];
-        } else {
-        break;
-        }
-    }
-    els.currentTimeBadge.textContent = current
-        ? `Chapter ${state.chapters.findIndex((chapter) => chapter.id === current?.id) + 1}`
-        : 'Before chapters';
-    if (current && current.id !== state.activeChapterId) {
-        state.activeChapterId = current.id;
-        renderChapters();
-        updateActiveChapterSpotlight(current);
-
-        if (els.autoScrollToggle.checked) {
-        const cardEl = els.chapterList.querySelector(`[data-chapter-id="${current.id}"]`);
-        if (cardEl) {
-            cardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-        }
-    }
-    });
+    // Track video playback to highlight and display the active chapter
+    els.videoPlayer.addEventListener('timeupdate', handlePlaybackTimeUpdate);
+    els.videoPlayer.addEventListener('ended', handlePlaybackEnded);
 
     // Keyboard shortcuts
     document.addEventListener('keydown', (e) => {

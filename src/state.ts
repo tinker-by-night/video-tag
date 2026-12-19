@@ -76,7 +76,7 @@ namespace ChapterVault {
     activeChapterPanel: getElement('activeChapterPanel'),
     currentTimeBadge: getElement('currentTimeBadge'),
     playbackSpeed: getElement<HTMLSelectElement>('playbackSpeed'),
-    autoScrollToggle: getElement<HTMLInputElement>('autoScrollToggle'),
+    playThroughChaptersToggle: getElement<HTMLInputElement>('playThroughChaptersToggle'),
     btnPrevChapter: getElement<HTMLButtonElement>('btnPrevChapter'),
     btnNextChapter: getElement<HTMLButtonElement>('btnNextChapter'),
     btnOpenVideoModal: getElement<HTMLButtonElement>('btnOpenVideoModal'),

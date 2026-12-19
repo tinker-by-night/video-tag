@@ -139,15 +139,6 @@ namespace ChapterVault {
     els.chapterList.innerHTML = filtered
         .map((ch) => {
         const isActive = ch.id === state.activeChapterId;
-        const tagsHtml = (ch.tags || [])
-            .map((rawTag) => {
-            const tag = normalizeTag(rawTag);
-            const selected = state.selectedTags.has(tag);
-            const cls = getTagBadgeClasses(tag, selected);
-            return `<button type="button" data-inline-tag="${escapeHtml(tag)}" class="px-1.5 py-0.5 rounded-full text-[10px] font-medium transition border ${cls}">${escapeHtml(tag)}</button>`;
-            })
-            .join('');
-
         const editControls = isEdit
             ? `<div class="flex items-center gap-1 ml-2 shrink-0">
                 <button type="button" data-edit-id="${ch.id}" class="p-1 rounded hover:bg-studio-700 text-slate-400 hover:text-indigo-300 transition" title="Edit chapter">
@@ -170,7 +161,6 @@ namespace ChapterVault {
                 ${editControls}
             </div>
             ${ch.comment ? `<p class="text-[11px] text-slate-400 mt-1.5 leading-relaxed">${renderCommentWithClickableTags(ch.comment)}</p>` : ''}
-            ${tagsHtml ? `<div class="flex flex-wrap gap-1 mt-2">${tagsHtml}</div>` : ''}
             </article>
         `;
         })
@@ -200,6 +190,58 @@ namespace ChapterVault {
         return `<button type="button" data-inline-tag="${escapeHtml(tag)}" class="px-2 py-0.5 rounded-full text-[11px] font-medium border transition ${cls}">${escapeHtml(tag)}</button>`;
         })
         .join('');
+    }
+
+    export function handlePlaybackTimeUpdate(): void {
+    const time = els.videoPlayer.currentTime || 0;
+
+    if (state.chapters.length === 0) {
+        els.currentTimeBadge.textContent = 'No chapter';
+        return;
+    }
+
+    let current: Chapter | null = null;
+    for (const chapter of state.chapters) {
+        if (time >= chapter.timestamp) {
+        current = chapter;
+        } else {
+        break;
+        }
+    }
+
+    if (current && current.id !== state.activeChapterId && !els.playThroughChaptersToggle.checked) {
+        const activeChapter = state.chapters.find((chapter) => chapter.id === state.activeChapterId);
+        if (activeChapter) {
+        els.videoPlayer.currentTime = activeChapter.timestamp;
+        return;
+        }
+    }
+
+    els.currentTimeBadge.textContent = current
+        ? `Chapter ${state.chapters.findIndex((chapter) => chapter.id === current?.id) + 1}`
+        : 'Before chapters';
+
+    if (current && current.id !== state.activeChapterId) {
+        state.activeChapterId = current.id;
+        renderChapters();
+        updateActiveChapterSpotlight(current);
+        if (state.mode === 'edit') populateChapterEditor(current);
+
+        const cardEl = els.chapterList.querySelector(`[data-chapter-id="${current.id}"]`);
+        if (cardEl) {
+        cardEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }
+    }
+
+    export function handlePlaybackEnded(): void {
+    if (els.playThroughChaptersToggle.checked) return;
+
+    const activeChapter = state.chapters.find((chapter) => chapter.id === state.activeChapterId);
+    if (!activeChapter) return;
+
+    els.videoPlayer.currentTime = activeChapter.timestamp;
+    els.videoPlayer.play().catch(() => {});
     }
 
     export function renderAll(): void {
@@ -244,6 +286,7 @@ namespace ChapterVault {
     }
     renderChapters();
     updateActiveChapterSpotlight(ch);
+    if (state.mode === 'edit') populateChapterEditor(ch);
     }
 
     export function jumpRelativeChapter(delta: number): void {
