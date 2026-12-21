@@ -1,6 +1,6 @@
 {
   "name": "loci",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "scripts": {
     "build": "tsc --project tsconfig.json && tailwindcss --config tailwind.config.cjs --input src/tailwind.css --output dist/tailwind.css --minify && node scripts/build.mjs",
