@@ -20,7 +20,11 @@ npm test
 npm run build
 ```
 
-The build writes a single self-contained file, `dist/index.html`, with the app script and generated Tailwind CSS embedded. Open it directly in a browser or host it as a static HTTPS page; no runtime installation, separate asset files, or external styling/font requests are required.
+The build writes a single self-contained file, `dist/index.html`, with the app
+script and generated Tailwind CSS embedded. Host it as a static HTTPS page; no
+runtime installation, separate asset files, or external styling/font requests
+are required. On iPhone, use the hosted page in Safari rather than opening the
+downloaded HTML file, which iOS may display in a non-executable preview.
 
 For a complete local quality check, run `npm run check`. This runs TypeScript
 type checking, ESLint, Prettier validation, and the test suite. Running `npm test`
@@ -34,8 +38,11 @@ location. This checks layout dimensions, not iPhone Safari behavior. Use
 
 Publish a GitHub Release with a `v`-prefixed tag, such as `v0.1.0`. The release
 workflow checks out that tag, runs the full quality check, builds the standalone
-app, and attaches it as `loci-v0.1.0.html`. If the checks fail, no asset is
-uploaded.
+app, attaches it as `loci-v0.1.0.html`, and deploys the app to GitHub Pages.
+Before the first release, set **Settings → Pages → Build and deployment →
+Source** to **GitHub Actions**. The hosted app will be available at
+`https://tinker-by-night.github.io/video-tag/`. If checks fail, neither the
+Pages deployment nor release asset upload runs.
 
 The TypeScript is split into `state.ts`, `tags.ts`, `chapters.ts`, `mp4-chapters.ts`, `projects.ts`, `media.ts`, and `main.ts`. `main.ts` lists the source dependencies with TypeScript reference directives; add new source files to that dependency chain rather than maintaining a separate compiler file list. Locally loaded MP4 files have their embedded QuickTime chapter tracks read on-device. The build bundles these into a single script so it remains compatible with browsers' `file://` restrictions on JavaScript modules.
 
