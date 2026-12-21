@@ -25,8 +25,10 @@ The build writes a single self-contained file, `dist/index.html`, with the app s
 For a complete local quality check, run `npm run check`. This runs TypeScript
 type checking, ESLint, Prettier validation, and the test suite. Running `npm test`
 builds the app first so the bundle integration test always exercises current
-sources. Use `npm run lint:fix` and `npm run format` to apply lint and formatting
-fixes.
+sources. The responsive layout test uses Chrome's mobile emulation at common
+phone viewport sizes; set `CHROME_PATH` if Chrome is not installed in a standard
+location. This checks layout dimensions, not iPhone Safari behavior. Use
+`npm run lint:fix` and `npm run format` to apply lint and formatting fixes.
 
 The TypeScript is split into `state.ts`, `tags.ts`, `chapters.ts`, `mp4-chapters.ts`, `projects.ts`, `media.ts`, and `main.ts`. `main.ts` lists the source dependencies with TypeScript reference directives; add new source files to that dependency chain rather than maintaining a separate compiler file list. Locally loaded MP4 files have their embedded QuickTime chapter tracks read on-device. The build bundles these into a single script so it remains compatible with browsers' `file://` restrictions on JavaScript modules.
 
