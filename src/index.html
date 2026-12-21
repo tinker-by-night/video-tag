@@ -97,7 +97,7 @@
             id="btnOpenVideoModal"
             type="button"
             class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-studio-800 hover:bg-studio-700 text-slate-200 border border-studio-700 transition flex items-center gap-1.5"
-            title="Load a local video file or private direct URL"
+            title="Load a local video file"
           >
             <svg
               class="w-3.5 h-3.5 text-indigo-400"
@@ -234,9 +234,8 @@
               Drop your local video here
             </h2>
             <p class="text-xs sm:text-sm text-slate-400 max-w-md mb-5">
-              Select an MP4, WebM, or MOV file up to 1GB. Plays directly from
-              your device using your browser—<span
-                class="text-emerald-400 font-medium"
+              Select an MP4, WebM, or MOV file. Plays directly from your device
+              using your browser—<span class="text-emerald-400 font-medium"
                 >zero uploads</span
               >.
             </p>
@@ -268,7 +267,17 @@
                 class="font-mono text-slate-300 bg-studio-800 px-1 py-0.5 rounded"
                 >video-name.json</code
               >
-              together to save them as a recent project.
+              together when your browser supports it, or import the JSON after
+              choosing the video.
+            </p>
+            <p
+              id="iphoneFileInstructions"
+              class="text-[11px] text-slate-400 mt-3 max-w-lg"
+            >
+              On iPhone or iPad: save the video and JSON from their shared links
+              into Files, choose the video here, then use Import to select the
+              JSON. Shared Drive links cannot be played directly. H.264 MP4 or a
+              compatible MOV is recommended for Safari.
             </p>
             <p class="text-xs text-indigo-300 mt-3">
               Choose a video that already has chapter markers. Loci is for
@@ -295,6 +304,15 @@
             controlslist="nofullscreen"
             playsinline
           ></video>
+          <button
+            id="btnFullscreen"
+            type="button"
+            class="hidden absolute top-3 right-3 z-10 rounded-lg border border-white/30 bg-black/70 px-3 py-2 text-xs font-medium text-white shadow-lg"
+            aria-label="View video full screen"
+            title="View video full screen"
+          >
+            Full screen
+          </button>
         </div>
 
         <div
@@ -309,7 +327,7 @@
         <!-- Playback & Chapter Utility Bar -->
         <div
           id="videoUtilityBar"
-          class="hidden shrink-0 bg-studio-900 border-b border-studio-800 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2"
+          class="hidden shrink-0 bg-studio-900 border-b border-studio-800 px-3 sm:px-5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
         >
           <div class="flex items-center gap-2">
             <button
@@ -360,9 +378,16 @@
             >
               No chapter
             </span>
+            <button
+              id="btnEditComment"
+              type="button"
+              class="hidden rounded-lg border border-studio-700 bg-studio-800 px-2.5 py-1.5 text-xs font-medium text-slate-200 md:hidden"
+            >
+              Edit comment
+            </button>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <label for="playbackSpeed" class="text-[11px] text-slate-400"
               >Speed</label
             >
@@ -389,7 +414,7 @@
                 checked
                 class="rounded bg-studio-800 border-studio-600 text-indigo-500 focus:ring-indigo-500/40"
               />
-              Play through chapters
+              Play through matches
             </label>
           </div>
         </div>
@@ -426,13 +451,22 @@
             <p class="text-[10px] text-slate-400">
               Use #topic, @person, or /action tags.
             </p>
-            <button
-              id="btnSaveComment"
-              type="button"
-              class="shrink-0 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-500"
-            >
-              Save Comment
-            </button>
+            <div class="flex shrink-0 items-center gap-2">
+              <button
+                id="btnCancelCommentEdit"
+                type="button"
+                class="rounded-lg border border-studio-700 px-3 py-1.5 text-xs font-medium text-slate-300 md:hidden"
+              >
+                Cancel
+              </button>
+              <button
+                id="btnSaveComment"
+                type="button"
+                class="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-500"
+              >
+                Save
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -560,9 +594,7 @@
         <div
           class="px-5 py-4 border-b border-studio-800 flex items-center justify-between"
         >
-          <h3 class="text-sm font-semibold text-white">
-            Load Video (100% Private)
-          </h3>
+          <h3 class="text-sm font-semibold text-white">Load Local Video</h3>
           <button
             id="btnCloseVideoModal"
             type="button"
@@ -577,8 +609,8 @@
               >Option 1: Local Video File (Recommended)</label
             >
             <p class="text-[11px] text-slate-400 mb-2">
-              Works with MP4, WebM, or MOV files up to 1GB stored on your
-              computer or synced Drive folder.
+              Works with MP4, WebM, or MOV files saved on your device. For
+              iPhone or iPad, use a compatible H.264 MP4 or MOV.
             </p>
             <button
               id="btnModalPickFile"

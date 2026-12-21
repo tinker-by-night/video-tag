@@ -40,8 +40,14 @@ claim that any story meets the strong-coverage bar defined in
   chapter markers is not a supported story.
 - Comment editing is available in the current single-mode workspace; separate
   Author and Review modes are not part of the current stories.
+- Comment editing is collapsed until explicitly opened; saving or canceling
+  returns to chapter review.
+- The production build embeds the app script and generated styles in one
+  `dist/index.html`; system fonts are used so no external assets are required.
 - Recent project data is stored in IndexedDB. File handles are retained when
   supported; otherwise, the selected video file and imported JSON are stored
-  locally, subject to browser storage quota. Neither is uploaded.
+  locally, subject to browser storage quota. On iPhone and iPad the video is
+  not cached; only project metadata and imported JSON are stored. Neither is
+  uploaded.
 - The compact MP4 fixture contains chapter metadata but no playable media
   stream, so it can test chapter parsing but not video playback.
