@@ -20,11 +20,7 @@ npm test
 npm run build
 ```
 
-The build writes a single self-contained file, `dist/index.html`, with the app
-script and generated Tailwind CSS embedded. Host it as a static HTTPS page; no
-runtime installation, separate asset files, or external styling/font requests
-are required. On iPhone, use the hosted page in Safari rather than opening the
-downloaded HTML file, which iOS may display in a non-executable preview.
+The build writes `dist/index.html`, a bundled classic script at `dist/main.js`, and the custom stylesheet at `dist/styles.css`. Open `dist/index.html` directly in a browser or ZIP the contents of `dist/` for distribution; no server or runtime installation is required. Tailwind CSS and fonts are loaded from their CDNs, so internet access is needed for those styling assets.
 
 For a complete local quality check, run `npm run check`. This runs TypeScript
 type checking, ESLint, Prettier validation, and the test suite. Running `npm test`

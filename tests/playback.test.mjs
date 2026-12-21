@@ -24,6 +24,10 @@ const appMarkup = await readFile(
   new URL('../src/index.html', import.meta.url),
   'utf8',
 );
+const appStyles = await readFile(
+  new URL('../src/styles.css', import.meta.url),
+  'utf8',
+);
 
 function createElement() {
   return {
@@ -290,7 +294,7 @@ test('tag typeahead suggests existing tags at the active comment token', () => {
   );
   assert.match(appMarkup, /id="tagSuggestions"[^>]*role="listbox"/);
   assert.match(appMarkup, /id="authorCommentInput"[^>]*contenteditable="true"/);
-  assert.match(appMarkup, /background: #ffffff !important/);
+  assert.match(appStyles, /background: #ffffff !important/);
   assert.match(
     app.renderEditableComment('Hello @Dylan and #badpass'),
     /inline-flex.*(?:emerald|indigo).*@Dylan/,
