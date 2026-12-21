@@ -34,6 +34,15 @@ namespace Loci {
   const MAX_RECENT_PROJECTS = 6;
   let pendingRecentProjectId: string | null = null;
 
+  function isAppleMobileDevice(): boolean {
+    const navigator = window.navigator;
+    if (!navigator) return false;
+    return (
+      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+    );
+  }
+
   function openDatabase(
     name: string,
     createStore: boolean,
@@ -233,7 +242,7 @@ namespace Loci {
       sidecarName: sidecarFile?.name ?? existingProject?.sidecarName ?? null,
       videoHandle: existingProject?.videoHandle ?? null,
       sidecarHandle: existingProject?.sidecarHandle ?? null,
-      videoFile,
+      videoFile: isAppleMobileDevice() ? undefined : videoFile,
       videoSize: videoFile.size,
       videoLastModified: videoFile.lastModified,
       sidecarData,

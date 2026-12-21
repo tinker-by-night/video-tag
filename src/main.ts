@@ -150,6 +150,14 @@ namespace Loci {
   }
 
   function initializeCommentSaving(): void {
+    els.btnEditComment.addEventListener('click', () => {
+      state.isEditingComment = true;
+      renderAll();
+      els.authorCommentInput.focus();
+    });
+    els.btnCancelCommentEdit.addEventListener('click', () => {
+      cancelCommentEdit();
+    });
     els.btnSaveComment.addEventListener('click', () => {
       if (!saveActiveChapterComment(els.authorCommentInput.value)) {
         showToast('Select a chapter before saving a comment');
@@ -372,6 +380,13 @@ namespace Loci {
     });
     els.btnPrevChapter.addEventListener('click', () => jumpRelativeChapter(-1));
     els.btnNextChapter.addEventListener('click', () => jumpRelativeChapter(1));
+    els.btnFullscreen.addEventListener('click', () => {
+      void enterVideoFullscreen().catch((error: unknown) => {
+        showToast(
+          `Could not enter fullscreen: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
+    });
 
     // Track video playback to highlight and display the active chapter
     els.videoPlayer.addEventListener('timeupdate', handlePlaybackTimeUpdate);

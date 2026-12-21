@@ -1,16 +1,28 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import vm from 'node:vm';
 
-const bundle = await readFile(
-  new URL('../dist/main.js', import.meta.url),
+const builtHtml = await readFile(
+  new URL('../dist/index.html', import.meta.url),
   'utf8',
 );
+const inlineScript = builtHtml.match(/<script>([\s\S]*?)<\/script>/);
+assert.ok(inlineScript, 'build should inline the application script');
+const bundle = inlineScript[1];
 const markup = await readFile(
   new URL('../src/index.html', import.meta.url),
   'utf8',
 );
+
+test('build emits one self-contained HTML file with inline app code and styles', async () => {
+  const outputFiles = await readdir(new URL('../dist/', import.meta.url));
+
+  assert.deepEqual(outputFiles, ['index.html']);
+  assert.match(builtHtml, /<style>[\s\S]*\.bg-studio-950/);
+  assert.doesNotMatch(builtHtml, /<(?:script|link)\b[^>]+(?:src|href)=/i);
+  assert.doesNotMatch(builtHtml, /@import\s+url\(/i);
+});
 
 let hasTransientUserActivation = false;
 
@@ -22,7 +34,7 @@ class MockElement {
     this.classNames = new Set();
     this.children = [];
     this._innerHTML = '';
-    this.textContent = '';
+    this._textContent = '';
     this.classList = {
       add: (...names) => names.forEach((name) => this.classNames.add(name)),
       remove: (...names) =>
@@ -55,6 +67,18 @@ class MockElement {
 
   get innerHTML() {
     return this._innerHTML;
+  }
+
+  set textContent(value) {
+    this._textContent = String(value);
+    this._innerHTML = this._textContent
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;');
+  }
+
+  get textContent() {
+    return this._textContent;
   }
 
   append(...children) {
@@ -298,6 +322,82 @@ test('built bundle renders, opens, and deletes recent projects', async () => {
   });
 
   assert.equal(app.state.selectedTags.has('#topic'), true);
+});
+
+test('mobile review keeps comment filtering available and editing intentional', async () => {
+  const document = createDocument();
+  const context = {
+    document,
+    window: {
+      clearTimeout() {},
+      setTimeout() {
+        return 0;
+      },
+    },
+    console,
+    URL: {
+      createObjectURL: () => 'blob:mobile-review',
+      revokeObjectURL() {},
+    },
+    readMp4Chapters: async () => [],
+  };
+  vm.runInNewContext(bundle, context);
+
+  const app = context.Loci;
+  app.state.chapters = [
+    {
+      id: 'opening',
+      timestamp: 0,
+      title: 'Opening',
+      comment: 'Check the frame #opening',
+      tags: ['#opening'],
+    },
+    {
+      id: 'closing',
+      timestamp: 10,
+      title: 'Closing',
+      comment: 'Final note #closing',
+      tags: ['#closing'],
+    },
+  ];
+  app.state.activeChapterId = 'opening';
+  app.renderAll();
+
+  const chapterList = document.getElementById('chapterList');
+  assert.match(chapterList.innerHTML, /Check the frame/);
+  assert.match(chapterList.innerHTML, /data-inline-tag="#opening"/);
+  chapterList.dispatch('click', {
+    target: {
+      closest(selector) {
+        return selector === '[data-inline-tag]'
+          ? { dataset: { inlineTag: '#opening' } }
+          : null;
+      },
+    },
+  });
+  assert.equal(app.state.selectedTags.has('#opening'), true);
+  assert.doesNotMatch(chapterList.innerHTML, /Final note/);
+
+  const editor = document.getElementById('authorCommentEditor');
+  document.getElementById('btnEditComment').dispatch('click');
+  assert.equal(editor.classList.contains('mobile-edit-open'), true);
+  document.getElementById('authorCommentInput').textContent =
+    'Discard this draft';
+  document.getElementById('btnCancelCommentEdit').dispatch('click');
+  assert.equal(app.state.chapters[0].comment, 'Check the frame #opening');
+  assert.equal(
+    document.getElementById('authorCommentInput').textContent,
+    'Check the frame #opening',
+  );
+  assert.equal(editor.classList.contains('mobile-edit-open'), false);
+
+  document.getElementById('btnEditComment').dispatch('click');
+  document.getElementById('authorCommentInput').textContent =
+    'Updated note @reviewer';
+  document.getElementById('btnSaveComment').dispatch('click');
+  assert.equal(app.state.chapters[0].comment, 'Updated note @reviewer');
+  assert.equal(editor.classList.contains('mobile-edit-open'), false);
+  await new Promise((resolve) => setTimeout(resolve, 0));
 });
 
 test('importing a sidecar after choosing a video persists the project after reload', async () => {

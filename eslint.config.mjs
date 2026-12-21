@@ -30,7 +30,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ['scripts/**/*.mjs', 'tests/**/*.mjs', 'eslint.config.mjs'],
+    files: [
+      'scripts/**/*.mjs',
+      'tests/**/*.mjs',
+      'eslint.config.mjs',
+      'tailwind.config.cjs',
+    ],
     languageOptions: {
       globals: globals.node,
     },
