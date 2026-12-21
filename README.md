@@ -30,6 +30,13 @@ phone viewport sizes; set `CHROME_PATH` if Chrome is not installed in a standard
 location. This checks layout dimensions, not iPhone Safari behavior. Use
 `npm run lint:fix` and `npm run format` to apply lint and formatting fixes.
 
+## Releases
+
+Publish a GitHub Release with a `v`-prefixed tag, such as `v0.1.0`. The release
+workflow checks out that tag, runs the full quality check, builds the standalone
+app, and attaches it as `loci-v0.1.0.html`. If the checks fail, no asset is
+uploaded.
+
 The TypeScript is split into `state.ts`, `tags.ts`, `chapters.ts`, `mp4-chapters.ts`, `projects.ts`, `media.ts`, and `main.ts`. `main.ts` lists the source dependencies with TypeScript reference directives; add new source files to that dependency chain rather than maintaining a separate compiler file list. Locally loaded MP4 files have their embedded QuickTime chapter tracks read on-device. The build bundles these into a single script so it remains compatible with browsers' `file://` restrictions on JavaScript modules.
 
 ## Chapter JSON sidecars
