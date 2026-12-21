@@ -11,8 +11,24 @@ const markup = await readFile(
   new URL('../src/index.html', import.meta.url),
   'utf8',
 );
+const distributionMarkup = await readFile(
+  new URL('../dist/index.html', import.meta.url),
+  'utf8',
+);
+const [sourceStyles, distributionStyles] = await Promise.all([
+  readFile(new URL('../src/styles.css', import.meta.url), 'utf8'),
+  readFile(new URL('../dist/styles.css', import.meta.url), 'utf8'),
+]);
 
 let hasTransientUserActivation = false;
+
+test('built distribution includes the linked custom stylesheet', () => {
+  assert.match(
+    distributionMarkup,
+    /<link rel="stylesheet" href="\.\/styles\.css"\s*\/>/,
+  );
+  assert.equal(distributionStyles, sourceStyles);
+});
 
 class MockElement {
   constructor() {
@@ -300,7 +316,7 @@ test('built bundle renders, opens, and deletes recent projects', async () => {
   assert.equal(app.state.selectedTags.has('#topic'), true);
 });
 
-test('importing a sidecar after choosing a video persists the project after reload', async () => {
+test('a browser without the file-system picker reopens its stored recent video without prompting', async () => {
   const indexedDB = createIndexedDb([]);
   const document = createDocument();
   const context = {
