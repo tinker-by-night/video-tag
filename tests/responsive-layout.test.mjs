@@ -67,12 +67,7 @@ test(
         app.state.activeChapterId = 'opening';
         app.renderAll();
 
-        for (const id of [
-          'videoPlayer',
-          'videoUtilityBar',
-          'chapterSidebar',
-          'btnFullscreen',
-        ]) {
+        for (const id of ['videoPlayer', 'videoUtilityBar', 'chapterSidebar']) {
           document.getElementById(id).classList.remove('hidden');
         }
         document.getElementById('videoEmptyState').classList.add('hidden');
@@ -85,12 +80,13 @@ test(
         });
 
         const layout = await page.evaluate(() => {
-          const { document } = globalThis.window;
+          const { document, innerHeight, innerWidth } = globalThis.window;
           const ids = [
             'videoDropZone',
             'videoUtilityBar',
             'chapterSidebar',
             'searchInput',
+            'videoPlayer',
           ];
           const elements = Object.fromEntries(
             ids.map((id) => {
@@ -112,6 +108,10 @@ test(
             viewportWidth: document.documentElement.clientWidth,
             documentWidth: document.documentElement.scrollWidth,
             bodyWidth: document.body.scrollWidth,
+            immersiveLandscape:
+              innerWidth <= 767 &&
+              innerWidth > innerHeight &&
+              innerHeight <= 500,
             elements,
           };
         });
@@ -128,11 +128,33 @@ test(
           layout.bodyWidth <= viewport.width,
           `${viewport.name}: body overflows horizontally (${layout.bodyWidth}px > ${viewport.width}px)`,
         );
-        for (const [id, rect] of Object.entries(layout.elements)) {
+        const expectedVisibleIds = layout.immersiveLandscape
+          ? ['videoDropZone', 'videoPlayer']
+          : Object.keys(layout.elements);
+        for (const id of expectedVisibleIds) {
+          const rect = layout.elements[id];
           assert.ok(rect.visible, `${viewport.name}: #${id} is not visible`);
           assert.ok(
             rect.left >= 0 && rect.right <= viewport.width,
             `${viewport.name}: #${id} extends outside the viewport (${rect.left}px–${rect.right}px)`,
+          );
+        }
+        if (layout.immersiveLandscape) {
+          for (const id of [
+            'videoUtilityBar',
+            'chapterSidebar',
+            'searchInput',
+          ]) {
+            assert.equal(
+              layout.elements[id].visible,
+              false,
+              `${viewport.name}: #${id} should be hidden in immersive landscape`,
+            );
+          }
+          const stage = layout.elements.videoDropZone;
+          assert.ok(
+            stage.height >= viewport.height - 1,
+            `${viewport.name}: video stage should fill the landscape viewport`,
           );
         }
       }

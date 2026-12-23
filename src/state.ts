@@ -84,7 +84,6 @@ namespace Loci {
     videoEmptyState: getElement('videoEmptyState'),
     chapterWarning: getElement('chapterWarning'),
     videoDropZone: getElement('videoDropZone'),
-    btnFullscreen: getElement<HTMLButtonElement>('btnFullscreen'),
     loadedVideoName: getElement('loadedVideoName'),
     videoFileInput: getElement<HTMLInputElement>('videoFileInput'),
     dataFileInput: getElement<HTMLInputElement>('dataFileInput'),

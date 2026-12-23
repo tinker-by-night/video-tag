@@ -380,13 +380,6 @@ namespace Loci {
     });
     els.btnPrevChapter.addEventListener('click', () => jumpRelativeChapter(-1));
     els.btnNextChapter.addEventListener('click', () => jumpRelativeChapter(1));
-    els.btnFullscreen.addEventListener('click', () => {
-      void enterVideoFullscreen().catch((error: unknown) => {
-        showToast(
-          `Could not enter fullscreen: ${error instanceof Error ? error.message : String(error)}`,
-        );
-      });
-    });
 
     // Track video playback to highlight and display the active chapter
     els.videoPlayer.addEventListener('timeupdate', handlePlaybackTimeUpdate);

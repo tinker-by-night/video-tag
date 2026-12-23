@@ -14,14 +14,10 @@ const markup = await readFile(
   new URL('../src/index.html', import.meta.url),
   'utf8',
 );
-const distributionMarkup = await readFile(
-  new URL('../dist/index.html', import.meta.url),
+const sourceStyles = await readFile(
+  new URL('../src/styles.css', import.meta.url),
   'utf8',
 );
-const [sourceStyles, distributionStyles] = await Promise.all([
-  readFile(new URL('../src/styles.css', import.meta.url), 'utf8'),
-  readFile(new URL('../dist/styles.css', import.meta.url), 'utf8'),
-]);
 
 test('build emits one self-contained HTML file with inline app code and styles', async () => {
   const outputFiles = await readdir(new URL('../dist/', import.meta.url));
@@ -34,12 +30,9 @@ test('build emits one self-contained HTML file with inline app code and styles',
 
 let hasTransientUserActivation = false;
 
-test('built distribution includes the linked custom stylesheet', () => {
-  assert.match(
-    distributionMarkup,
-    /<link rel="stylesheet" href="\.\/styles\.css"\s*\/>/,
-  );
-  assert.equal(distributionStyles, sourceStyles);
+test('built distribution embeds the custom stylesheet', () => {
+  assert.ok(builtHtml.includes(`<style>${sourceStyles}</style>`));
+  assert.doesNotMatch(builtHtml, /href="\.\/styles\.css"/);
 });
 
 class MockElement {
