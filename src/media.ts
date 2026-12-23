@@ -1,28 +1,9 @@
 namespace Loci {
   function setVideoWorkspaceVisible(visible: boolean): void {
     const method = visible ? 'remove' : 'add';
-    [
-      els.videoHeaderActions,
-      els.videoUtilityBar,
-      els.chapterSidebar,
-      els.btnFullscreen,
-    ].forEach((element) => element.classList[method]('hidden'));
-  }
-
-  interface FullscreenVideoElement extends HTMLVideoElement {
-    webkitEnterFullscreen?: () => void;
-  }
-
-  export async function enterVideoFullscreen(): Promise<void> {
-    const video = els.videoPlayer as FullscreenVideoElement;
-    if (video.webkitEnterFullscreen) {
-      video.webkitEnterFullscreen();
-      return;
-    }
-    if (!video.requestFullscreen) {
-      throw new Error('Fullscreen playback is not supported in this browser');
-    }
-    await video.requestFullscreen();
+    [els.videoHeaderActions, els.videoUtilityBar, els.chapterSidebar].forEach(
+      (element) => element.classList[method]('hidden'),
+    );
   }
 
   export function getSidecarFilename(videoFilename: string): string {

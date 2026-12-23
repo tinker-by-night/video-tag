@@ -4,8 +4,10 @@
     "module": "none",
     "lib": ["ES2020", "DOM"],
     "strict": true,
+    "ignoreDeprecations": "6.0",
     "noEmitOnError": true,
-    "outFile": "dist/main.js",
+    "rootDir": "./src",
+    "outDir": "./dist",
     "skipLibCheck": true
   },
   "files": ["src/main.ts"]

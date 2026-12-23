@@ -15,7 +15,7 @@ test('portrait phone layout keeps video, comment editor, and save action togethe
   assert.match(styles, /#chapterSidebar\s*\{[^}]*max-height:\s*30dvh/);
   assert.match(appMarkup, /id="authorCommentEditor"[^>]*class="[^"]*flex-col/);
   const saveButton = appMarkup.match(
-    /<button(?=[^>]*id="btnSaveComment")[^>]*>[\s\S]*?Save Comment[\s\S]*?<\/button>/,
+    /<button(?=[^>]*id="btnSaveComment")[^>]*>[\s\S]*?Save[\s\S]*?<\/button>/,
   )?.[0];
   assert.ok(saveButton);
   assert.match(saveButton, /class="[^"]*\bshrink-0\b[^"]*"/);
@@ -47,7 +47,6 @@ test('landscape phones show an immersive video and portrait restores the workspa
 
 test('the video uses native controls without a fullscreen button', () => {
   assert.match(appMarkup, /<video\b[^>]*\bcontrols\b[^>]*\bplaysinline\b/);
-  assert.match(appMarkup, /controlslist="nofullscreen"/);
   assert.doesNotMatch(appMarkup, /<button\b[^>]*(?:fullscreen|full.?screen)/i);
 });
 

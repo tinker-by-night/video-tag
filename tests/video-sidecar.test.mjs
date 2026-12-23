@@ -75,7 +75,6 @@ function createMediaContext({
   };
   const els = {
     videoFileInput: clickedVideoInput,
-    btnFullscreen: workspaceElement('fullscreen'),
     videoHeaderActions: workspaceElement('header'),
     videoUtilityBar: workspaceElement('utility'),
     chapterSidebar: workspaceElement('sidebar'),

@@ -81,7 +81,6 @@ function createPlaybackContext() {
     currentTimeBadge: createElement(),
     authorCommentEditor: createElement(),
     btnEditComment: createElement(),
-    btnFullscreen: createElement(),
     authorCommentInput: {
       value: '',
       innerHTML: '',
@@ -170,7 +169,6 @@ function createPlaybackContext() {
     'toggleTagFilter',
     'isEditableKeyboardTarget',
     'setPlaybackSpeed',
-    'enterVideoFullscreen',
     'handleKeyboardShortcut',
     'updatePlayThroughForUnsavedComment',
     'updateChapterCommentEditor',
@@ -410,28 +408,6 @@ test('playback speed accepts supported rates and falls back to normal speed', ()
   assert.equal(els.videoPlayer.playbackRate, 1);
 });
 
-test('full-screen playback uses iOS Safari support and the standard API fallback', async () => {
-  const { app, els } = createPlaybackContext();
-  let iosFullscreenCalls = 0;
-  els.videoPlayer.webkitEnterFullscreen = () => {
-    iosFullscreenCalls += 1;
-  };
-  await app.enterVideoFullscreen();
-  assert.equal(iosFullscreenCalls, 1);
-
-  let standardFullscreenCalls = 0;
-  els.videoPlayer.webkitEnterFullscreen = undefined;
-  els.videoPlayer.requestFullscreen = async () => {
-    standardFullscreenCalls += 1;
-  };
-  await app.enterVideoFullscreen();
-  assert.equal(standardFullscreenCalls, 1);
-  assert.match(mainSource, /btnFullscreen\.addEventListener\('click'/);
-
-  els.videoPlayer.requestFullscreen = undefined;
-  await assert.rejects(app.enterVideoFullscreen(), /not supported/);
-});
-
 test('mobile comment editing stays out of review until explicitly opened', () => {
   const { app, els } = createPlaybackContext();
 
@@ -443,7 +419,7 @@ test('mobile comment editing stays out of review until explicitly opened', () =>
   assert.equal(els.authorCommentEditor.classList.hidden, false);
   assert.equal(els.authorCommentEditor.classList.mobileEditOpen, false);
   assert.match(
-    appMarkup,
+    appStyles,
     /#authorCommentEditor:not\(\.mobile-edit-open\)\s*\{\s*display:\s*none;/,
   );
   assert.equal(els.btnEditComment.classList.hidden, false);
